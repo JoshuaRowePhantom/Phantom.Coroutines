@@ -235,8 +235,14 @@ table KeyValueStoreService
     data_distribution : DataDistribution;
 }
 
+enum CertificateThumbprintAlgorithm : byte
+{
+    Sha1 = 0,
+}
+
 table CertificateId
 {
+    thumbprint_algorithm : CertificateThumbprintAlgorithm;
     thumbprint : [byte];
 }
 

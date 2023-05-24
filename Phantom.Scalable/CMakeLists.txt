@@ -5,9 +5,9 @@ add_library (
     STATIC
     include/Phantom.Scalable/PhantomScalable.fbs
     "src/Consensus.cpp"
-    "src/Entrypoint.cpp"
+    "src/Server.cpp"
     "src/PhantomScalableInternal.fbs"
-)
+ "include/Phantom.Scalable/Server.h")
     
 flatbuffers_generate_headers(
     TARGET Phantom.Scalable.FlatBuffers

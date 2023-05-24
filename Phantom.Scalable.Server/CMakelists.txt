@@ -1,0 +1,11 @@
+cmake_minimum_required (VERSION 3.24)
+
+add_executable (
+    Phantom.Scalable.Server
+    "main.cpp"
+)
+
+target_link_libraries(
+    Phantom.Scalable.Server
+    PUBLIC
+    Phantom.Scalable)
