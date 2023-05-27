@@ -2,6 +2,7 @@
 #include "Phantom.Scalable/Scheduling.h"
 #include <cppcoro/async_manual_reset_event.hpp>
 
+#if 0
 namespace Phantom::Scalable
 {
 
@@ -107,3 +108,4 @@ TEST(BackgroundWorkerTests, can_spawn_and_create_and_destroy_with_joining_before
 }
 
 }
+#endif

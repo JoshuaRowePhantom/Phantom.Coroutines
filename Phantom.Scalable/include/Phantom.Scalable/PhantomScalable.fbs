@@ -136,7 +136,7 @@ table Tags
 
 struct BinaryId
 {
-    value : [byte:16];
+    sha256 : [byte:32];
 }
 
 table Id

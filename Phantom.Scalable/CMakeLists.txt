@@ -1,5 +1,7 @@
 cmake_minimum_required (VERSION 3.24)
 
+find_package(Boost REQUIRED COMPONENTS program_options)
+
 add_library (
     Phantom.Scalable 
     STATIC
@@ -7,7 +9,7 @@ add_library (
     "src/Consensus.cpp"
     "src/Server.cpp"
     "src/PhantomScalableInternal.fbs"
- "include/Phantom.Scalable/Server.h")
+ "include/Phantom.Scalable/Server.h" "include/Phantom.Scalable/Address.h" "include/Phantom.Scalable/Id.h" "src/Address.cpp" "include/Phantom.Scalable/Regex.h" "src/Id.cpp" "include/Phantom.Scalable/ClusterAdvertiser.h" "src/ClusterAdvertiser.cpp" "include/Phantom.Scalable/Network.h")
     
 flatbuffers_generate_headers(
     TARGET Phantom.Scalable.FlatBuffers
@@ -48,4 +50,5 @@ target_link_libraries(
     Phantom.ProtoStore
     Phantom.System
     Phantom.Coroutines
+    Boost::program_options
 )

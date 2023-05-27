@@ -13,7 +13,7 @@ add_executable(
     "StandardIncludes.cpp"
     "StandardIncludes.h"
     ${PROTOC_CPP}
-    ${PROTOC_H})
+    ${PROTOC_H} "AddressTests.cpp" "async_test.cpp" "async_test.h" "IdTests.cpp")
 
 target_compile_definitions(
     Phantom.Scalable.Test
