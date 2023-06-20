@@ -1,9 +1,8 @@
 ﻿cmake_minimum_required (VERSION 3.24)
 
 find_package(cmakerc REQUIRED)
+find_package(gtest REQUIRED)
 enable_testing()
-
-project ("Phantom.Scalable.Native")
 
 if (MSVC)
 	add_compile_options("/std:c++latest")
@@ -13,10 +12,5 @@ if (MSVC)
 	add_compile_definitions(_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS)
 endif()
 
-include(cmake/FlatBuffersSchemaResource.cmake)
-
 add_subdirectory ("Phantom.System")
 add_subdirectory ("Phantom.System.Test") 
-add_subdirectory ("Phantom.Scalable")
-add_subdirectory ("Phantom.Scalable.Server")
-add_subdirectory ("Phantom.Scalable.Test")
