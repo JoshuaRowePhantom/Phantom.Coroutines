@@ -6,6 +6,7 @@ add_library (
     "async_reader_writer_lock.h"
     "async_utility.h"
     "async_value_source.h"
+    "batching_worker.h"
     "concepts.h" 
     "crc32.h" 
     "empty.cpp"
@@ -23,7 +24,7 @@ add_library (
     "ThreadingProvider.cpp"
     "ThreadingProvider.h" 
     "utility.h" 
- )
+)
 
 target_link_libraries(
     Phantom.System
