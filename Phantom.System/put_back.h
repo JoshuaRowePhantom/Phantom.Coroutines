@@ -7,8 +7,8 @@ template<
     typename T1,
     typename T2
 > void put_back(
-    const T1& destination,
-    const T2& source
+    const T1&,
+    const T2&
 )
 {
     // In this case, do nothing, because the destination is not
@@ -20,8 +20,8 @@ template<
     typename T1,
     typename T2
 > void put_back(
-    T1& destination,
-    T2&& source
+    T1&,
+    T2&&
 )
 {
     // In this case, do nothing, because the destination is not
