@@ -1,6 +1,7 @@
 #pragma once
 
 #include <concepts>
+#include "Phantom.System/async_utility.h"
 #include "Phantom.Coroutines/async_sequence_barrier.h"
 #include "Phantom.Coroutines/async_scope.h"
 #include "Phantom.Coroutines/awaiter_wrapper.h"
