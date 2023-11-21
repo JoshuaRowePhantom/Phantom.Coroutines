@@ -63,16 +63,19 @@ private:
     {
         if constexpr (currentOffset == 0)
         {
-            return _mm_crc32_u64(
-                m_remainder,
-                *reinterpret_cast<const uint64_t*>(bufferInt + currentOffset)
-            );
+            return static_cast<uint32_t>(
+                _mm_crc32_u64(
+                    m_remainder,
+                    *reinterpret_cast<const uint64_t*>(bufferInt + currentOffset))
+                );
         }
         else
         {
-            return _mm_crc32_u64(
-                process_block<blockSize, currentOffset - 8>(bufferInt),
-                *reinterpret_cast<const uint64_t*>(bufferInt + currentOffset));
+            return static_cast<uint32_t>(
+                _mm_crc32_u64(
+                    process_block<blockSize, currentOffset - 8>(bufferInt),
+                    *reinterpret_cast<const uint64_t*>(bufferInt + currentOffset))
+                );
         }
     }
 
