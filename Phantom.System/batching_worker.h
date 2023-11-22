@@ -20,25 +20,30 @@ class batching_worker
 {
     using value_type = typename SequenceBarrier::value_type;
     static constexpr value_type join_value = std::numeric_limits<value_type>::max();
-    SequenceBarrier m_requested;
-    SequenceBarrier m_completed;
-    AsyncScope m_runScope;
+    struct state
+    {
+        SequenceBarrier m_requested;
+        SequenceBarrier m_completed;
+        AsyncScope m_runScope;
+    };
+    std::shared_ptr<state> m_state = std::make_shared<state>();
 
     // Request that the run() loop runs again.
     // Returns the value that must be waited for in m_completed
     // to find out that the loop has completed.
     auto request_internal()
     {
-        auto nextRequestedValue = m_requested.last_published() + 1;
-        m_requested.publish(nextRequestedValue);
+        auto nextRequestedValue = m_state->m_requested.last_published() + 1;
+        m_state->m_requested.publish(nextRequestedValue);
         return nextRequestedValue;
     }
 
     template<
         std::invocable<> TaskGenerator
     >
-    Task run(
-        TaskGenerator&& taskGeneratorArg)
+    static Task run(
+        TaskGenerator&& taskGeneratorArg,
+        std::shared_ptr<state> state)
     {
         decltype(auto) taskGenerator = std::unwrap_reference_t<TaskGenerator>(taskGeneratorArg);
 
@@ -46,18 +51,18 @@ class batching_worker
 
         do
         {
-            value = co_await m_requested.wait_until_published(value + 1);
+            value = co_await state->m_requested.wait_until_published(value + 1);
 
             if (value != join_value)
             {
                 co_await as_awaitable(taskGenerator());
             }
 
-            m_completed.publish(value);
+            state->m_completed.publish(value);
         } while (value != join_value);
     }
 
-    using completed_awaiter_type = decltype(m_completed.wait_until_published({}));
+    using completed_awaiter_type = decltype(m_state->m_completed.wait_until_published({}));
     
     struct [[nodiscard]] awaiter :
         public awaiter_wrapper<completed_awaiter_type>
@@ -67,7 +72,7 @@ class batching_worker
             value_type completedValue
         ) :
             awaiter_wrapper<completed_awaiter_type>(
-                [&]{ return worker.m_completed.wait_until_published(completedValue); }
+                [&]{ return worker.m_state->m_completed.wait_until_published(completedValue); }
             )
         {}
 
@@ -81,10 +86,16 @@ public:
     batching_worker(
         auto&& taskGenerator)
     {
-        m_requested.publish({});
-        m_runScope.spawn(
+        m_state->m_requested.publish({});
+        m_state->m_runScope.spawn(
             run(
-                std::forward<decltype(taskGenerator)>(taskGenerator)));
+                std::forward<decltype(taskGenerator)>(taskGenerator),
+                m_state));
+    }
+
+    ~batching_worker()
+    {
+        m_state->m_requested.publish(join_value);
     }
 
     auto request()
@@ -103,8 +114,8 @@ public:
 
     auto join()
     {
-        m_requested.publish(join_value);
-        return m_runScope.join();
+        m_state->m_requested.publish(join_value);
+        return m_state->m_runScope.join();
     }
 };
 
