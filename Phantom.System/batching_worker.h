@@ -49,17 +49,17 @@ class batching_worker
 
         auto value = typename SequenceBarrier::value_type{};
 
-        do
+        while(true)
         {
             value = co_await state->m_requested.wait_until_published(value + 1);
 
-            if (value != join_value)
+            if (value == join_value)
             {
-                co_await as_awaitable(taskGenerator());
+                co_return;
             }
-
+            co_await as_awaitable(taskGenerator());
             state->m_completed.publish(value);
-        } while (value != join_value);
+        }
     }
 
     using completed_awaiter_type = decltype(m_state->m_completed.wait_until_published({}));
@@ -76,9 +76,9 @@ class batching_worker
             )
         {}
 
-        bool await_resume()
+        void await_resume()
         {
-            return awaiter_wrapper<completed_awaiter_type>::awaiter().await_resume() != join_value;
+            awaiter_wrapper<completed_awaiter_type>::awaiter().await_resume();
         }
     };
 
