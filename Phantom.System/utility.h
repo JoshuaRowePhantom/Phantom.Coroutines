@@ -50,6 +50,8 @@ auto copy_shared(
     return std::make_shared<std::decay_t<T>>(other);
 }
 
+// A value_factory is implicitly convertible to its type T,
+// and constructs such an object from a lambda expression.
 template<
     typename T,
     typename Lambda = std::function<T()>
@@ -141,6 +143,8 @@ template<
     std::invocable Lambda
 > value_factory(Lambda) -> value_factory<std::invoke_result_t<std::decay_t<Lambda>>, std::decay_t<Lambda>>;
 
+// Make a value_factory that constructs a value of type T
+// from the given arguments.
 template<typename T, typename... Args>
 auto make_forwarding_value_factory(
     Args&&... args
@@ -148,6 +152,24 @@ auto make_forwarding_value_factory(
 {
     return value_factory{[&] { return T{ std::forward<Args>(args)... }; }};
 }
+
+template<
+    typename strong_reference_type,
+    typename value_type
+>
+struct shared_with_strong_reference
+{
+    strong_reference_type m_strongReference;
+    value_type m_value;
+
+    shared_with_strong_reference(
+        auto&& strongReference,
+        auto&& value
+    ) :
+        m_strongReference{ std::forward<decltype(strongReference)>(strongReference)},
+        m_value{ std::forward<decltype(value)>(value) }
+    {}
+};
 
 // Make an std::shared_ptr to a value that is constructed in-place,
 // and maintain a strong reference to another object as part of
@@ -167,22 +189,9 @@ std::shared_ptr<T> make_shared_with_strong_reference(
 {
     using value_type = std::decay_t<T>;
     using strong_reference_type = std::remove_reference_t<Reference>;
+    using shared_with_strong_reference = shared_with_strong_reference<strong_reference_type, value_type>;
 
-    struct HolderType
-    {
-        strong_reference_type m_strongReference;
-        value_type m_value;
-
-        HolderType(
-            Reference&& strongReference,
-            auto&& value
-        ) :
-            m_strongReference{ std::forward<Reference>(strongReference) },
-            m_value { std::forward<decltype(value)>(value) }
-        {}
-    };
-
-    auto holder = std::make_shared<HolderType>(
+    auto holder = std::make_shared<shared_with_strong_reference>(
         std::forward<Reference>(strongReference),
         make_forwarding_value_factory<value_type>(std::forward<decltype(args)>(args)...)
     );
