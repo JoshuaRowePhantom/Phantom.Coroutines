@@ -21,15 +21,14 @@ add_library (
     "service_provider.h"
     "single_pending_task.h"
     "stable_random.h"
-    "ThreadingProvider.cpp"
-    "ThreadingProvider.h" 
+    
+     
     "utility.h" 
 )
 
 target_link_libraries(
     Phantom.System
-    Phantom.Coroutines
-    Phantom.Coroutines.cppcoro
+    Phantom.Coroutines.Modules
 )
 
 target_include_directories(

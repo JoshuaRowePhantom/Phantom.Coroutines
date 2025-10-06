@@ -2,11 +2,7 @@
 #include <functional>
 #include <queue>
 #include <utility>
-#include <cppcoro/async_generator.hpp>
-#include <cppcoro/async_mutex.hpp>
-#include <cppcoro/async_scope.hpp>
-#include <cppcoro/async_auto_reset_event.hpp>
-#include <cppcoro/task.hpp>
+import Phantom.Coroutines;
 #include "async_utility.h"
 
 namespace Phantom
@@ -18,7 +14,7 @@ template<
     typename TEndIterator,
     typename TComparer = std::less<TItem>
 >
-cppcoro::async_generator<TItem> merge_sorted_generators(
+Phantom::Coroutines::async_generator<TItem> merge_sorted_generators(
     TBeginIterator beginIterator,
     TEndIterator endIterator,
     TComparer comparer = TComparer()

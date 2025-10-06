@@ -8,7 +8,7 @@ TEST(ThreadingTests, First)
 }
 
 //#include <cppcoro/when_all.hpp>
-#include <cppcoro/task.hpp>
+import Phantom.Coroutines;
 
 TEST(test_whenall, foo)
 {

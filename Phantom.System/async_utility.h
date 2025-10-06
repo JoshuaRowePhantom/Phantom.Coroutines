@@ -3,17 +3,13 @@
 #include <coroutine>
 #include <functional>
 #include <type_traits>
-#include <cppcoro/awaitable_traits.hpp>
-#include <cppcoro/is_awaitable.hpp>
-#include <cppcoro/shared_task.hpp>
-#include <cppcoro/sync_wait.hpp>
-#include <cppcoro/task.hpp>
+import Phantom.Coroutines;
 
 namespace Phantom
 {
 
 template<typename T>
-concept can_co_await = cppcoro::is_awaitable_v<T>;
+concept can_co_await = Phantom::Coroutines::is_awaitable<T>;
 
 template<typename T>
 inline constexpr bool can_co_await_v = false;
@@ -73,7 +69,7 @@ template<
 > concept as_awaitable_convertible_to
 = requires(From value)
 {
-    { cppcoro::sync_wait(as_awaitable(value)) } -> std::convertible_to<To>;
+    { Phantom::Coroutines::sync_wait(as_awaitable(value)) } -> std::convertible_to<To>;
 };
 
 template<
@@ -97,16 +93,16 @@ template<
 auto run_async(
     TFunctor functor)
 {
-    return cppcoro::sync_wait(
-        functor());
+    return Phantom::Coroutines::sync_wait(
+        functor);
 }
 
-inline cppcoro::task<> make_completed_task()
+inline Phantom::Coroutines::task<> make_completed_task()
 {
     co_return;
 }
 
-inline cppcoro::shared_task<> make_completed_shared_task()
+inline Phantom::Coroutines::shared_task<> make_completed_shared_task()
 {
     co_return;
 }
@@ -126,7 +122,7 @@ template <
     typename TIterator,
     typename TKey,
     typename TComparer
-> cppcoro::task<TIterator> async_lower_bound(
+> Phantom::Coroutines::task<TIterator> async_lower_bound(
     TIterator first,
     TIterator last,
     const TKey& value,
@@ -177,7 +173,7 @@ template <
     typename TIterator,
     typename TKey,
     typename TComparer
-> cppcoro::task<TIterator> async_upper_bound(
+> Phantom::Coroutines::task<TIterator> async_upper_bound(
     TIterator first,
     TIterator last,
     const TKey& value,
@@ -225,7 +221,7 @@ template<
     TAwaitable&& awaitable
 )
 {
-    return cppcoro::sync_wait(as_awaitable(
+    return Phantom::Coroutines::sync_wait(as_awaitable(
         std::forward<TAwaitable>(awaitable)));
 }
 
@@ -234,7 +230,7 @@ template<
 > struct as_awaitable_async_enumerable_traits
 {
     typedef decltype(as_awaitable(std::declval<TCollection>().begin())) begin_awaitable_type;
-    typedef typename cppcoro::awaitable_traits<begin_awaitable_type>::await_result_type iterator_type;
+    typedef typename Phantom::Coroutines::awaitable_result_type_t<begin_awaitable_type> iterator_type;
     typedef decltype((*declval<iterator_type>())) value_type;
 };
 
@@ -293,7 +289,7 @@ requires(
 
 template<
     as_awaitable_iterator TIterator
-> cppcoro::task<> async_skip(
+> Phantom::Coroutines::task<> async_skip(
     TIterator begin,
     TIterator end
 )

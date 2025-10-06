@@ -1,7 +1,7 @@
 #include "StandardIncludes.h"
 #include "async_test.h"
-#include "Phantom.Coroutines/inline_scheduler.h"
 #include "Phantom.System/async_reader_writer_lock.h"
+import Phantom.Coroutines;
 
 namespace Phantom
 {
@@ -10,14 +10,14 @@ ASYNC_TEST(execute_conditional_read_unlikely_write_operation_tests, lock_is_acqu
 {
     for (auto expectedCallCount = 1; expectedCallCount < 10; ++expectedCallCount)
     {
-        Phantom::async_reader_writer_lock reader_writer_lock;
-        Phantom::Coroutines::inline_scheduler scheduler;
+        Coroutines::async_reader_writer_lock<> reader_writer_lock;
+        Coroutines::inline_scheduler scheduler;
         int callCount = 0;
 
         co_await execute_conditional_read_unlikely_write_operation(
             reader_writer_lock,
             scheduler,
-            [&](bool hasWriteLock) -> cppcoro::task<bool>
+            [&](bool hasWriteLock) -> Coroutines::task<bool>
         {
             EXPECT_EQ(hasWriteLock, callCount % 2 == 1);
 
@@ -57,13 +57,13 @@ ASYNC_TEST(execute_conditional_read_unlikely_write_operation_tests, two_argument
     co_await execute_conditional_read_unlikely_write_operation(
         reader_writer_lock,
         scheduler,
-        [&](bool hasWriteLock) -> cppcoro::task<bool>
+        [&](bool hasWriteLock) -> Coroutines::task<bool>
     {
         readerCalled = true;
         EXPECT_EQ(false, hasWriteLock);
         co_return true;
     },
-        [&]() -> cppcoro::task<>
+        [&]() -> Coroutines::task<>
     {
         EXPECT_TRUE(false);
         co_return;
@@ -84,7 +84,7 @@ ASYNC_TEST(execute_conditional_read_unlikely_write_operation_tests, two_argument
     co_await execute_conditional_read_unlikely_write_operation(
         reader_writer_lock,
         scheduler,
-        [&](bool hasWriteLock) -> cppcoro::task<bool>
+        [&](bool hasWriteLock) -> Coroutines::task<bool>
     {
         if (hasWriteLock)
         {
@@ -101,7 +101,7 @@ ASYNC_TEST(execute_conditional_read_unlikely_write_operation_tests, two_argument
             co_return false;
         }
     },
-        [&]() -> cppcoro::task<>
+        [&]() -> Coroutines::task<>
     {
         EXPECT_TRUE(false);
         co_return;
@@ -124,7 +124,7 @@ ASYNC_TEST(execute_conditional_read_unlikely_write_operation_tests, two_argument
     co_await execute_conditional_read_unlikely_write_operation(
         reader_writer_lock,
         scheduler,
-        [&](bool hasWriteLock) -> cppcoro::task<bool>
+        [&](bool hasWriteLock) -> Coroutines::task<bool>
     {
         if (hasWriteLock)
         {
@@ -140,7 +140,7 @@ ASYNC_TEST(execute_conditional_read_unlikely_write_operation_tests, two_argument
         }
         co_return false;
     },
-        [&]() -> cppcoro::task<>
+        [&]() -> Coroutines::task<>
     {
         EXPECT_FALSE(writerCalledWithWrite);
         writerCalledWithWrite = true;

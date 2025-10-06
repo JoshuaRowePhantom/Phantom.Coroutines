@@ -4,8 +4,7 @@
 #include "Phantom.System/merge.h"
 #include <string>
 #include <vector>
-#include <cppcoro/task.hpp>
-#include <experimental/generator>
+import Phantom.Coroutines;
 
 namespace Phantom
 {
@@ -13,7 +12,7 @@ namespace Phantom
 template<
     typename TItem,
     typename TContainer
-> cppcoro::task<std::vector<TItem>> ToVector(
+> Coroutines::task<std::vector<TItem>> ToVector(
     TContainer container)
 {
     std::vector<TItem> result;
@@ -29,7 +28,7 @@ template<
 
 ASYNC_TEST(merge_tests, merge_sorted_generators_can_merge_empty_sequence)
 {
-    std::vector<cppcoro::async_generator<int>> generators;
+    std::vector<Coroutines::async_generator<int>> generators;
 
     std::vector<int> actualResult = co_await ToVector<int>(merge_sorted_generators<int>(
         generators.begin(),
@@ -42,9 +41,9 @@ ASYNC_TEST(merge_tests, merge_sorted_generators_can_merge_empty_sequence)
 
 ASYNC_TEST(merge_tests, merge_sorted_generators_can_merge_multiple_sequences)
 {
-    std::vector<cppcoro::async_generator<int>> generators;
+    std::vector<Coroutines::async_generator<int>> generators;
     generators.emplace_back(
-        []() -> cppcoro::async_generator<int>
+        []() -> Coroutines::async_generator<int>
     {
         co_yield 2;
         co_yield 5;
@@ -52,9 +51,9 @@ ASYNC_TEST(merge_tests, merge_sorted_generators_can_merge_multiple_sequences)
         co_yield 7;
         }());
         generators.emplace_back(
-            cppcoro::async_generator<int>());
+            Coroutines::async_generator<int>());
         generators.emplace_back(
-            []() -> cppcoro::async_generator<int>
+            []() -> Coroutines::async_generator<int>
         {
             co_yield 1;
         co_yield 5;
@@ -82,11 +81,11 @@ ASYNC_TEST(merge_tests, merge_sorted_generators_can_merge_multiple_sequences)
 
 ASYNC_TEST(merge_tests, merge_sorted_generators_destroys_generator)
 {
-    std::vector<cppcoro::async_generator<int>> generators;
+    std::vector<Coroutines::async_generator<int>> generators;
     lifetime_statistics statistics;
 
     generators.emplace_back(
-        [&]() -> cppcoro::async_generator<int>
+        [&]() -> Coroutines::async_generator<int>
     {
         lifetime_tracker tracker = statistics.tracker();
         co_yield 2;

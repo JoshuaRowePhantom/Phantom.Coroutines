@@ -1,10 +1,8 @@
 #include "StandardIncludes.h"
-#include <cppcoro/async_scope.hpp>
-#include <cppcoro/async_manual_reset_event.hpp>
-#include <cppcoro/task.hpp>
+import Phantom.Coroutines;
 #include "Phantom.System/async_value_source.h"
 
-using cppcoro::task;
+using Phantom::Coroutines::task;
 
 namespace Phantom
 {
@@ -102,7 +100,7 @@ TEST_F(value_publisher_tests, can_get_value_before_set_initially)
 {
     run_async([]()->task<>
     {
-        cppcoro::async_scope scope;
+        Coroutines::async_scope<> scope;
         async_value_source<std::string> publisher;
         auto task1 = [&]()->task<>
         {
@@ -124,7 +122,7 @@ TEST_F(value_publisher_tests, can_get_exception_before_set_initially)
 {
     run_async([]()->task<>
     {
-        cppcoro::async_scope scope;
+        Coroutines::async_scope<> scope;
         async_value_source<std::string> publisher;
         auto task1 = [&]()->task<>
         {

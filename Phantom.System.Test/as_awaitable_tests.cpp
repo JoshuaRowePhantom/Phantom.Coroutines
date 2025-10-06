@@ -48,7 +48,7 @@ TEST(as_awaitable_tests, as_awaitable_can_return_ordinary_class)
 
 TEST(as_awaitable_tests, as_awaitable_can_co_await_returned_value)
 {
-    run_async([]() -> cppcoro::task<>
+    run_async([]() -> Coroutines::task<>
     {
         auto result = co_await as_awaitable(
             std::string("foo"));
@@ -59,15 +59,15 @@ TEST(as_awaitable_tests, as_awaitable_can_co_await_returned_value)
 
 TEST(as_awaitable_tests, as_awaitable_can_co_await_returned_task)
 {
-    run_async([]() -> cppcoro::task<>
+    run_async([]() -> Coroutines::task<>
     {
-        cppcoro::task<std::string> awaitable = as_awaitable(
-            []() -> cppcoro::task<std::string>
+        Coroutines::task<std::string> awaitable = as_awaitable(
+            []() -> Coroutines::task<std::string>
         {
             co_return "foo";
         }());
 
-        auto result = co_await awaitable;
+        auto result = co_await std::move(awaitable);
         EXPECT_EQ(std::string("foo"), result);
     });
 }

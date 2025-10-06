@@ -1,17 +1,16 @@
 #include "StandardIncludes.h"
 #include "Phantom.System/single_pending_task.h"
-#include <cppcoro/async_auto_reset_event.hpp>
-#include <cppcoro/async_scope.hpp>
+import Phantom.Coroutines;
 
 namespace Phantom
 {
 
 TEST(single_pending_task_tests, join_on_not_spawned_returns_right_away)
 {
-    run_async([]() -> cppcoro::task<>
+    run_async([]() -> Coroutines::task<>
     {
         int taskGeneratorCalledCount = 0;
-        single_pending_task task([&]() -> cppcoro::task<>
+        single_pending_task task([&]() -> Coroutines::task<>
         {
             ++taskGeneratorCalledCount;
             co_return;
@@ -24,21 +23,21 @@ TEST(single_pending_task_tests, join_on_not_spawned_returns_right_away)
 
 TEST(single_pending_task_tests, spawn_queues_multiple_task_runs)
 {
-    run_async([]() -> cppcoro::task<>
+    run_async([]() -> Coroutines::task<>
     {
         int taskGeneratorCalledCount = 0;
         int taskExecutionCalledCount = 0;
 
-        cppcoro::async_auto_reset_event proceedEvent;
-        cppcoro::async_scope asyncScope;
+        Coroutines::async_auto_reset_event<> proceedEvent;
+        Coroutines::async_scope<> asyncScope;
 
-        auto taskRunner = [&]() -> cppcoro::task<>
+        auto taskRunner = [&]() -> Coroutines::task<>
         {
             ++taskExecutionCalledCount;
             co_await proceedEvent;
         };
 
-        single_pending_task task([&]() -> cppcoro::task<>
+        single_pending_task task([&]() -> Coroutines::task<>
         {
             ++taskGeneratorCalledCount;
             return taskRunner();
@@ -46,19 +45,19 @@ TEST(single_pending_task_tests, spawn_queues_multiple_task_runs)
 
         EXPECT_EQ(0, taskGeneratorCalledCount);
 
-        auto task1 = cppcoro::make_shared_task(
+        auto task1 = Coroutines::make_shared_task(
             task.spawn());
         asyncScope.spawn(task1);
 
         EXPECT_EQ(1, taskGeneratorCalledCount);
         EXPECT_EQ(1, taskExecutionCalledCount);
 
-        auto task2 = cppcoro::make_shared_task(
+        auto task2 = Coroutines::make_shared_task(
             task.spawn());
 
         asyncScope.spawn(task2);
 
-        auto task3 = cppcoro::make_shared_task(
+        auto task3 = Coroutines::make_shared_task(
             task.spawn());
 
         asyncScope.spawn(task3);

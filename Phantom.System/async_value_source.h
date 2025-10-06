@@ -2,9 +2,7 @@
 
 #include "utility.h"
 #include <variant>
-#include <cppcoro/async_manual_reset_event.hpp>
-#include <cppcoro/shared_task.hpp>
-#include <cppcoro/task.hpp>
+import Phantom.Coroutines;
 
 namespace Phantom
 {
@@ -20,7 +18,7 @@ template<
 class async_value_source
 {
     std::variant<std::exception_ptr, T> m_value;
-    cppcoro::async_manual_reset_event m_complete;
+    Coroutines::async_manual_reset_event<> m_complete;
 
 public:
     async_value_source()
@@ -53,7 +51,7 @@ public:
     }
 
     [[nodiscard]]
-    cppcoro::task<T&> wait()
+    Coroutines::task<T&> wait()
     {
         co_await m_complete;
         if (m_value.index() == 0)

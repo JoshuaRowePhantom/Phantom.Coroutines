@@ -1,9 +1,6 @@
 #pragma once
 
-#include "Phantom.Coroutines/async_reader_writer_lock.h"
-#include "Phantom.Coroutines/scheduler.h"
-#include "Phantom.Coroutines/suspend_result.h"
-#include "cppcoro/task.hpp"
+import Phantom.Coroutines;
 
 namespace Phantom
 {
@@ -20,7 +17,7 @@ using async_reader_writer_lock = ::Phantom::Coroutines::async_reader_writer_lock
 // reschedule the continuation. This preserves parallelism.
 template<
     std::invocable<bool> TLambda,
-    template <typename> typename Task = cppcoro::task
+    template <typename> typename Task = Phantom::Coroutines::task
 >
 Task<void> execute_conditional_read_unlikely_write_operation(
     auto& reader_writer_lock,
@@ -63,7 +60,7 @@ Task<void> execute_conditional_read_unlikely_write_operation(
 template<
     std::invocable<bool> TReadLambda,
     std::invocable TWriteLambda,
-    template <typename> typename Task = cppcoro::task
+    template <typename> typename Task = Coroutines::task
 >
 Task<void> execute_conditional_read_unlikely_write_operation(
     auto& reader_writer_lock,

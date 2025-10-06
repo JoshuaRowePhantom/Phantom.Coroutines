@@ -1,7 +1,7 @@
 #pragma once
 
 #include <gtest/gtest.h>
-#include "Phantom.Coroutines/reusable_task.h"
+import Phantom.Coroutines;
 
 namespace Phantom::Test
 {

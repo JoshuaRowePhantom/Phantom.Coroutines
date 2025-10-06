@@ -1,6 +1,6 @@
 #include "StandardIncludes.h"
 #include "async_test.h"
-#include "Phantom.Coroutines/async_auto_reset_event.h"
+import Phantom.Coroutines;
 #include "Phantom.System/batching_worker.h"
 
 namespace Phantom::Coroutines

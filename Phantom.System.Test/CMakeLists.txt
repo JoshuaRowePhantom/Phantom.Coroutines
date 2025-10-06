@@ -33,8 +33,7 @@ target_link_libraries(
     Phantom.System
     GTest::gtest
     GTest::gtest_main
-    Phantom.Coroutines
-    Phantom.Coroutines.cppcoro
+    Phantom.Coroutines.Modules
 )
 
 enable_testing()

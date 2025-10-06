@@ -1,9 +1,7 @@
 #pragma once
 
 #include <functional>
-#include <cppcoro/async_mutex.hpp>
-#include <cppcoro/task.hpp>
-#include <cppcoro/shared_task.hpp>
+import Phantom.Coroutines;
 #include "async_utility.h"
 
 namespace Phantom
@@ -22,16 +20,16 @@ namespace Phantom
 class single_pending_task
 {
 public:
-    typedef std::function<cppcoro::task<>()> task_generator_type;
+    typedef std::function<Coroutines::task<>()> task_generator_type;
 
 private:
     task_generator_type m_taskGenerator;
     
-    cppcoro::async_mutex m_mutex;
-    cppcoro::shared_task<> m_lastTask;
-    cppcoro::shared_task<> m_nextTask;
+    Coroutines::async_mutex<> m_mutex;
+    Coroutines::shared_task<> m_lastTask;
+    Coroutines::shared_task<> m_nextTask;
 
-    cppcoro::shared_task<> delayed_run_next_task()
+    Coroutines::shared_task<> delayed_run_next_task()
     {
         {
             auto lock = co_await m_mutex.scoped_lock_async();
@@ -53,10 +51,10 @@ public:
     {
     }
 
-    cppcoro::task<> spawn()
+    Coroutines::task<> spawn()
     {
-        cppcoro::shared_task<> lastTask;
-        cppcoro::shared_task<> nextTask;
+        Coroutines::shared_task<> lastTask;
+        Coroutines::shared_task<> nextTask;
 
         {
             auto lock = co_await m_mutex.scoped_lock_async();
@@ -68,7 +66,7 @@ public:
         co_await nextTask;
     }
 
-    cppcoro::task<> join()
+    Coroutines::task<> join()
     {
         auto lock = co_await m_mutex.scoped_lock_async();
         co_await m_lastTask;

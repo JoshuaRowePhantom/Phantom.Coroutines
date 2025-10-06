@@ -1,14 +1,13 @@
 #include "StandardIncludes.h"
 #include "Phantom.System/encompassing_pending_task.h"
-#include <cppcoro/async_auto_reset_event.hpp>
-#include <cppcoro/async_scope.hpp>
+import Phantom.Coroutines;
 
 namespace Phantom
 {
 
 TEST(encompassing_pending_task_tests, join_on_not_spawned_returns_right_away)
 {
-    run_async([]() -> cppcoro::task<>
+    run_async([]() -> Coroutines::task<>
     {
         encompassing_pending_task task;
 
@@ -18,21 +17,21 @@ TEST(encompassing_pending_task_tests, join_on_not_spawned_returns_right_away)
 
 TEST(encompassing_pending_task_tests, spawn_immediately_starts_new_tasks_that_dont_complete_until_precedents_have_completed)
 {
-    run_async([]() -> cppcoro::task<>
+    run_async([]() -> Coroutines::task<>
     {
         int taskGeneratorCalledCount = 0;
         int taskExecutionCalledCount = 0;
 
-        cppcoro::async_auto_reset_event proceedEvent;
-        cppcoro::async_scope asyncScope;
+        Coroutines::async_auto_reset_event<> proceedEvent;
+        Coroutines::async_scope<> asyncScope;
 
-        auto taskRunner = [&]() -> cppcoro::task<>
+        auto taskRunner = [&]() -> Coroutines::task<>
         {
             ++taskExecutionCalledCount;
             co_await proceedEvent;
         };
 
-        auto makeEncompassedTask = [&]() -> cppcoro::task<>
+        auto makeEncompassedTask = [&]() -> Coroutines::task<>
         {
             ++taskGeneratorCalledCount;
             return taskRunner();
@@ -42,7 +41,7 @@ TEST(encompassing_pending_task_tests, spawn_immediately_starts_new_tasks_that_do
 
         EXPECT_EQ(0, taskGeneratorCalledCount);
 
-        auto task1 = cppcoro::make_shared_task(
+        auto task1 = Coroutines::make_shared_task(
             task.spawn(
                 makeEncompassedTask()));
         asyncScope.spawn(task1);
@@ -50,13 +49,13 @@ TEST(encompassing_pending_task_tests, spawn_immediately_starts_new_tasks_that_do
         EXPECT_EQ(1, taskGeneratorCalledCount);
         EXPECT_EQ(1, taskExecutionCalledCount);
 
-        auto task2 = cppcoro::make_shared_task(
+        auto task2 = Coroutines::make_shared_task(
             task.spawn(
                 makeEncompassedTask()));
 
         asyncScope.spawn(task2);
 
-        auto task3 = cppcoro::make_shared_task(
+        auto task3 = Coroutines::make_shared_task(
             task.spawn(
                 makeEncompassedTask()));
 

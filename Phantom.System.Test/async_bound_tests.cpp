@@ -7,7 +7,7 @@ namespace Phantom
 
 TEST(async_lower_bound_tests, can_find_lower_bound_in_empty_collection)
 {
-    run_async([]() -> cppcoro::task<>
+    run_async([]() -> Coroutines::task<>
     {
         std::vector<int> v;
         auto result = co_await async_lower_bound(
@@ -24,7 +24,7 @@ TEST(async_lower_bound_tests, can_find_lower_bound_in_empty_collection)
 
 TEST(async_lower_bound_tests, can_find_lower_bound_in_non_empty_collection)
 {
-    run_async([]() -> cppcoro::task<>
+    run_async([]() -> Coroutines::task<>
     {
         std::vector<int> v =
         {
@@ -121,7 +121,7 @@ TEST(async_lower_bound_tests, can_find_lower_bound_in_non_empty_collection)
 
 TEST(async_upper_bound_tests, can_find_upper_bound_in_empty_collection)
 {
-    run_async([]() -> cppcoro::task<>
+    run_async([]() -> Coroutines::task<>
     {
         std::vector<int> v;
         auto result = co_await async_upper_bound(
@@ -138,7 +138,7 @@ TEST(async_upper_bound_tests, can_find_upper_bound_in_empty_collection)
 
 TEST(async_upper_bound_tests, can_find_upper_bound_in_non_empty_collection)
 {
-    run_async([]() -> cppcoro::task<>
+    run_async([]() -> Coroutines::task<>
     {
         std::vector<int> v =
         {

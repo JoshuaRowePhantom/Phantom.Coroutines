@@ -1,8 +1,7 @@
 #pragma once
 
 #include <atomic>
-#include <cppcoro/inline_scheduler.hpp>
-#include <cppcoro/sequence_barrier.hpp>
+import Phantom.Coroutines;
 #include "utility.h"
 
 namespace Phantom
@@ -20,27 +19,25 @@ template<
 class encompassing_pending_task
 {
 private:
-    cppcoro::sequence_barrier<TSequenceNumber> m_sequenceBarrier;
+    Coroutines::async_sequence_barrier<TSequenceNumber> m_sequenceBarrier;
     std::atomic<TSequenceNumber> m_nextSequenceNumber;
-    cppcoro::inline_scheduler m_scheduler;
 
     template<
         typename TAwaitable
-    > cppcoro::task<> run(
+    > Coroutines::task<> run(
         TAwaitable awaitable,
         TSequenceNumber sequenceNumberToWaitFor,
         TSequenceNumber sequenceNumberOfThisOperation
     )
     {
-        auto task = cppcoro::make_task(
+        auto task = Coroutines::make_task_wrapper<Coroutines::reusable_task>(
             std::forward<TAwaitable>(
                 awaitable));
 
         co_await task.when_ready();
         
         co_await m_sequenceBarrier.wait_until_published(
-            sequenceNumberToWaitFor,
-            m_scheduler
+            sequenceNumberToWaitFor
             );
 
         m_sequenceBarrier.publish(
@@ -61,7 +58,7 @@ public:
     template<
         typename TAwaitable
     >
-    cppcoro::task<> spawn(
+    Coroutines::task<> spawn(
         TAwaitable awaitable)
     {
         auto sequenceNumberToWaitFor = m_nextSequenceNumber.fetch_add(
@@ -78,11 +75,10 @@ public:
         );
     }
 
-    cppcoro::task<> join()
+    Coroutines::task<> join()
     {
         co_await m_sequenceBarrier.wait_until_published(
-            m_nextSequenceNumber.load(std::memory_order_acquire),
-            m_scheduler);
+            m_nextSequenceNumber.load(std::memory_order_acquire));
     }
 };
 
