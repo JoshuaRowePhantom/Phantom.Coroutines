@@ -1,4 +1,4 @@
-﻿cmake_minimum_required (VERSION 3.24)
+﻿cmake_minimum_required (VERSION 3.30)
 
 find_package(cmakerc REQUIRED)
 find_package(gtest REQUIRED)
