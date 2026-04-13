@@ -1,8 +1,8 @@
 #pragma once
 
 #include <atomic>
-import Phantom.Coroutines;
 #include "utility.h"
+import Phantom.Coroutines;
 
 namespace Phantom
 {

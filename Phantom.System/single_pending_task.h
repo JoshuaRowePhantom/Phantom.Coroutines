@@ -1,8 +1,8 @@
 #pragma once
 
 #include <functional>
-import Phantom.Coroutines;
 #include "async_utility.h"
+import Phantom.Coroutines;
 
 namespace Phantom
 {
