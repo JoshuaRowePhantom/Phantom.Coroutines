@@ -1,5 +1,5 @@
 #include "StandardIncludes.h"
-#include "Phantom.System/scope.h"
+import Phantom.System.Scope;
 
 namespace Phantom
 {

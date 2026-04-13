@@ -21,9 +21,18 @@ add_library (
     "service_provider.h"
     "single_pending_task.h"
     "stable_random.h"
-    
      
+      
     "utility.h" 
+)
+
+target_sources(
+    Phantom.System
+    PUBLIC
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    "Phantom.System.Scope.ixx"
 )
 
 target_link_libraries(
