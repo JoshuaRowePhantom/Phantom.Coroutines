@@ -1,6 +1,9 @@
 #pragma once
 
+#include <concepts>
 #include <functional>
+#include <type_traits>
+#include <utility>
 #include "async_utility.h"
 import Phantom.Coroutines;
 
@@ -20,7 +23,7 @@ namespace Phantom
 class single_pending_task
 {
 public:
-    typedef std::function<Coroutines::task<>()> task_generator_type;
+    typedef std::function<Coroutines::shared_task<>()> task_generator_type;
 
 private:
     task_generator_type m_taskGenerator;
@@ -42,10 +45,22 @@ private:
 
 public:
 
+    template<
+        typename TTaskGenerator
+    >
+        requires
+        (!std::same_as<std::decay_t<TTaskGenerator>, single_pending_task>)
+        && std::invocable<TTaskGenerator&>
+        && Coroutines::is_awaitable<std::invoke_result_t<TTaskGenerator&>>
     single_pending_task(
-        task_generator_type taskGenerator
+        TTaskGenerator&& taskGenerator
     ) :
-        m_taskGenerator(taskGenerator),
+        m_taskGenerator(
+            [taskGenerator = std::forward<TTaskGenerator>(taskGenerator)]() mutable -> Coroutines::shared_task<>
+            {
+                return Coroutines::make_task_wrapper<Coroutines::shared_task>(
+                    taskGenerator());
+            }),
         m_lastTask(make_completed_shared_task()),
         m_nextTask(delayed_run_next_task())
     {
