@@ -1,5 +1,5 @@
 #include "StandardIncludes.h"
-#include "Phantom.System/encompassing_pending_task.h"
+import Phantom.System.PendingTask;
 import Phantom.Coroutines;
 
 namespace Phantom
@@ -7,7 +7,7 @@ namespace Phantom
 
 TEST(encompassing_pending_task_tests, join_on_not_spawned_returns_right_away)
 {
-    run_async([]() -> Coroutines::task<>
+    run_async([]() -> Phantom::Coroutines::task<>
     {
         encompassing_pending_task task;
 
@@ -17,21 +17,21 @@ TEST(encompassing_pending_task_tests, join_on_not_spawned_returns_right_away)
 
 TEST(encompassing_pending_task_tests, spawn_immediately_starts_new_tasks_that_dont_complete_until_precedents_have_completed)
 {
-    run_async([]() -> Coroutines::task<>
+    run_async([]() -> Phantom::Coroutines::task<>
     {
         int taskGeneratorCalledCount = 0;
         int taskExecutionCalledCount = 0;
 
-        Coroutines::async_auto_reset_event<> proceedEvent;
-        Coroutines::async_scope<> asyncScope;
+        Phantom::Coroutines::async_auto_reset_event<> proceedEvent;
+        Phantom::Coroutines::async_scope<> asyncScope;
 
-        auto taskRunner = [&]() -> Coroutines::task<>
+        auto taskRunner = [&]() -> Phantom::Coroutines::task<>
         {
             ++taskExecutionCalledCount;
             co_await proceedEvent;
         };
 
-        auto makeEncompassedTask = [&]() -> Coroutines::task<>
+        auto makeEncompassedTask = [&]() -> Phantom::Coroutines::task<>
         {
             ++taskGeneratorCalledCount;
             return taskRunner();
@@ -41,7 +41,7 @@ TEST(encompassing_pending_task_tests, spawn_immediately_starts_new_tasks_that_do
 
         EXPECT_EQ(0, taskGeneratorCalledCount);
 
-        auto task1 = Coroutines::make_shared_task(
+        auto task1 = Phantom::Coroutines::make_shared_task(
             task.spawn(
                 makeEncompassedTask()));
         asyncScope.spawn(task1);
@@ -49,13 +49,13 @@ TEST(encompassing_pending_task_tests, spawn_immediately_starts_new_tasks_that_do
         EXPECT_EQ(1, taskGeneratorCalledCount);
         EXPECT_EQ(1, taskExecutionCalledCount);
 
-        auto task2 = Coroutines::make_shared_task(
+        auto task2 = Phantom::Coroutines::make_shared_task(
             task.spawn(
                 makeEncompassedTask()));
 
         asyncScope.spawn(task2);
 
-        auto task3 = Coroutines::make_shared_task(
+        auto task3 = Phantom::Coroutines::make_shared_task(
             task.spawn(
                 makeEncompassedTask()));
 

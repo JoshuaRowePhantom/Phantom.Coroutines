@@ -1,5 +1,5 @@
 #include "StandardIncludes.h"
-#include "Phantom.System/single_pending_task.h"
+import Phantom.System.PendingTask;
 import Phantom.Coroutines;
 
 namespace Phantom
@@ -7,10 +7,10 @@ namespace Phantom
 
 TEST(single_pending_task_tests, join_on_not_spawned_returns_right_away)
 {
-    run_async([]() -> Coroutines::task<>
+    run_async([]() -> Phantom::Coroutines::task<>
     {
         int taskGeneratorCalledCount = 0;
-        single_pending_task task([&]() -> Coroutines::task<>
+        single_pending_task task([&]() -> Phantom::Coroutines::task<>
         {
             ++taskGeneratorCalledCount;
             co_return;
@@ -23,21 +23,21 @@ TEST(single_pending_task_tests, join_on_not_spawned_returns_right_away)
 
 TEST(single_pending_task_tests, spawn_queues_multiple_task_runs)
 {
-    run_async([]() -> Coroutines::task<>
+    run_async([]() -> Phantom::Coroutines::task<>
     {
         int taskGeneratorCalledCount = 0;
         int taskExecutionCalledCount = 0;
 
-        Coroutines::async_auto_reset_event<> proceedEvent;
-        Coroutines::async_scope<> asyncScope;
+        Phantom::Coroutines::async_auto_reset_event<> proceedEvent;
+        Phantom::Coroutines::async_scope<> asyncScope;
 
-        auto taskRunner = [&]() -> Coroutines::task<>
+        auto taskRunner = [&]() -> Phantom::Coroutines::task<>
         {
             ++taskExecutionCalledCount;
             co_await proceedEvent;
         };
 
-        single_pending_task task([&]() -> Coroutines::task<>
+        single_pending_task task([&]() -> Phantom::Coroutines::task<>
         {
             ++taskGeneratorCalledCount;
             return taskRunner();
@@ -45,19 +45,19 @@ TEST(single_pending_task_tests, spawn_queues_multiple_task_runs)
 
         EXPECT_EQ(0, taskGeneratorCalledCount);
 
-        auto task1 = Coroutines::make_shared_task(
+        auto task1 = Phantom::Coroutines::make_shared_task(
             task.spawn());
         asyncScope.spawn(task1);
 
         EXPECT_EQ(1, taskGeneratorCalledCount);
         EXPECT_EQ(1, taskExecutionCalledCount);
 
-        auto task2 = Coroutines::make_shared_task(
+        auto task2 = Phantom::Coroutines::make_shared_task(
             task.spawn());
 
         asyncScope.spawn(task2);
 
-        auto task3 = Coroutines::make_shared_task(
+        auto task3 = Phantom::Coroutines::make_shared_task(
             task.spawn());
 
         asyncScope.spawn(task3);

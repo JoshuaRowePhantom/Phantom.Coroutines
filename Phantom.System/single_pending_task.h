@@ -23,24 +23,24 @@ namespace Phantom
 class single_pending_task
 {
 public:
-    typedef std::function<Coroutines::shared_task<>()> task_generator_type;
+    typedef std::function<Phantom::Coroutines::shared_task<>()> task_generator_type;
 
 private:
     task_generator_type m_taskGenerator;
-    
-    Coroutines::async_mutex<> m_mutex;
-    Coroutines::shared_task<> m_lastTask;
-    Coroutines::shared_task<> m_nextTask;
 
-    Coroutines::shared_task<> delayed_run_next_task()
+    Phantom::Coroutines::async_mutex<> m_mutex;
+    Phantom::Coroutines::shared_task<> m_lastTask;
+    Phantom::Coroutines::shared_task<> m_nextTask;
+
+    Phantom::Coroutines::shared_task<> delayed_run_next_task()
     {
         {
             auto lock = co_await m_mutex.scoped_lock_async();
             m_lastTask = m_nextTask;
             m_nextTask = delayed_run_next_task();
         }
-        
-        co_await m_taskGenerator();
+
+        co_await m_taskGenerator().when_ready();
     }
 
 public:
@@ -51,14 +51,14 @@ public:
         requires
         (!std::same_as<std::decay_t<TTaskGenerator>, single_pending_task>)
         && std::invocable<TTaskGenerator&>
-        && Coroutines::is_awaitable<std::invoke_result_t<TTaskGenerator&>>
+        && Phantom::Coroutines::is_awaitable<std::invoke_result_t<TTaskGenerator&>>
     single_pending_task(
         TTaskGenerator&& taskGenerator
     ) :
         m_taskGenerator(
-            [taskGenerator = std::forward<TTaskGenerator>(taskGenerator)]() mutable -> Coroutines::shared_task<>
+            [taskGenerator = std::forward<TTaskGenerator>(taskGenerator)]() mutable -> Phantom::Coroutines::shared_task<>
             {
-                return Coroutines::make_task_wrapper<Coroutines::shared_task>(
+                return Phantom::Coroutines::make_shared_task(
                     taskGenerator());
             }),
         m_lastTask(make_completed_shared_task()),
@@ -66,10 +66,10 @@ public:
     {
     }
 
-    Coroutines::task<> spawn()
+    Phantom::Coroutines::task<> spawn()
     {
-        Coroutines::shared_task<> lastTask;
-        Coroutines::shared_task<> nextTask;
+        Phantom::Coroutines::shared_task<> lastTask;
+        Phantom::Coroutines::shared_task<> nextTask;
 
         {
             auto lock = co_await m_mutex.scoped_lock_async();
@@ -78,13 +78,13 @@ public:
         }
 
         co_await lastTask.when_ready();
-        co_await nextTask;
+        co_await nextTask.when_ready();
     }
 
-    Coroutines::task<> join()
+    Phantom::Coroutines::task<> join()
     {
         auto lock = co_await m_mutex.scoped_lock_async();
-        co_await m_lastTask;
+        co_await m_lastTask.when_ready();
     }
 };
 

@@ -19,23 +19,22 @@ template<
 class encompassing_pending_task
 {
 private:
-    Coroutines::async_sequence_barrier<TSequenceNumber> m_sequenceBarrier;
+    Phantom::Coroutines::async_sequence_barrier<TSequenceNumber> m_sequenceBarrier;
     std::atomic<TSequenceNumber> m_nextSequenceNumber;
 
     template<
         typename TAwaitable
-    > Coroutines::task<> run(
+    > Phantom::Coroutines::task<> run(
         TAwaitable awaitable,
         TSequenceNumber sequenceNumberToWaitFor,
         TSequenceNumber sequenceNumberOfThisOperation
     )
     {
-        auto task = Coroutines::make_task_wrapper<Coroutines::reusable_task>(
-            std::forward<TAwaitable>(
-                awaitable));
+        auto task = Phantom::Coroutines::make_task_wrapper<Phantom::Coroutines::reusable_task>(
+            std::move(awaitable));
 
         co_await task.when_ready();
-        
+         
         co_await m_sequenceBarrier.wait_until_published(
             sequenceNumberToWaitFor
             );
@@ -58,7 +57,7 @@ public:
     template<
         typename TAwaitable
     >
-    Coroutines::task<> spawn(
+    Phantom::Coroutines::task<> spawn(
         TAwaitable awaitable)
     {
         auto sequenceNumberToWaitFor = m_nextSequenceNumber.fetch_add(
@@ -75,7 +74,7 @@ public:
         );
     }
 
-    Coroutines::task<> join()
+    Phantom::Coroutines::task<> join()
     {
         co_await m_sequenceBarrier.wait_until_published(
             m_nextSequenceNumber.load(std::memory_order_acquire));

@@ -32,6 +32,7 @@ target_sources(
     FILE_SET CXX_MODULES
     TYPE CXX_MODULES
     FILES
+    "Phantom.System.PendingTask.ixx"
     "Phantom.System.Scope.ixx"
 )
 
