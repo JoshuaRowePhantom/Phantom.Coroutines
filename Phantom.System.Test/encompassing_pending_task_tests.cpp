@@ -1,4 +1,5 @@
 #include "StandardIncludes.h"
+import Phantom.System.Async;
 import Phantom.System.PendingTask;
 import Phantom.Coroutines;
 

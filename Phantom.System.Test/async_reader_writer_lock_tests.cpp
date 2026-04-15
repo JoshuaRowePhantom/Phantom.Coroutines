@@ -1,6 +1,6 @@
 #include "StandardIncludes.h"
 #include "async_test.h"
-#include "Phantom.System/async_reader_writer_lock.h"
+import Phantom.System.AsyncLocking;
 import Phantom.Coroutines;
 
 namespace Phantom

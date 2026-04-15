@@ -1,7 +1,6 @@
 #include "StandardIncludes.h"
 #include "async_test.h"
-import Phantom.Coroutines;
-#include "Phantom.System/batching_worker.h"
+import Phantom.System.Batching;
 
 namespace Phantom::Coroutines
 {

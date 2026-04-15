@@ -1,5 +1,5 @@
 #include "StandardIncludes.h"
-#include "Phantom.System/async_utility.h"
+import Phantom.System.Async;
 #include <vector>
 
 namespace Phantom

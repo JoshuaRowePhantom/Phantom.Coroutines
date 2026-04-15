@@ -1,10 +1,9 @@
 #include "StandardIncludes.h"
 #include "async_test.h"
 #include "Phantom.System/lifetime_tracker.h"
-#include "Phantom.System/merge.h"
 #include <string>
 #include <vector>
-import Phantom.Coroutines;
+import Phantom.System.AsyncMerge;
 
 namespace Phantom
 {

@@ -1,4 +1,5 @@
 #include "StandardIncludes.h"
+import Phantom.System.Async;
 import Phantom.Coroutines;
 #include "Phantom.System/async_value_source.h"
 

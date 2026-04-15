@@ -1,14 +1,17 @@
-#pragma once
+module;
 
 #include <concepts>
-#include "Phantom.System/async_utility.h"
-import Phantom.Coroutines;
+#include <limits>
+#include <memory>
 
-namespace Phantom::Coroutines
+export module Phantom.System.Batching;
+
+export import Phantom.Coroutines;
+import Phantom.System.Async;
+
+export namespace Phantom::Coroutines
 {
 
-// This class ensures a single copy of a task is running at a time,
-// batching calls to request() and request_and_wait().
 template<
     typename SequenceBarrier = async_sequence_barrier<>,
     typename Task = task<>,
@@ -18,17 +21,16 @@ class batching_worker
 {
     using value_type = typename SequenceBarrier::value_type;
     static constexpr value_type join_value = std::numeric_limits<value_type>::max();
+
     struct state
     {
         SequenceBarrier m_requested;
         SequenceBarrier m_completed;
         AsyncScope m_runScope;
     };
+
     std::shared_ptr<state> m_state = std::make_shared<state>();
 
-    // Request that the run() loop runs again.
-    // Returns the value that must be waited for in m_completed
-    // to find out that the loop has completed.
     auto request_internal()
     {
         auto nextRequestedValue = m_state->m_requested.last_published() + 1;
@@ -47,7 +49,7 @@ class batching_worker
 
         auto value = typename SequenceBarrier::value_type{};
 
-        while(true)
+        while (true)
         {
             value = co_await state->m_requested.wait_until_published(value + 1);
 
@@ -55,24 +57,27 @@ class batching_worker
             {
                 co_return;
             }
-            co_await as_awaitable(taskGenerator());
+
+            co_await ::Phantom::as_awaitable(taskGenerator());
             state->m_completed.publish(value);
         }
     }
 
     using completed_awaiter_type = decltype(m_state->m_completed.wait_until_published({}));
-    
-    struct [[nodiscard]] awaiter :
-        public awaiter_wrapper<completed_awaiter_type>
+
+    struct [[nodiscard]] awaiter
+        : public awaiter_wrapper<completed_awaiter_type>
     {
         awaiter(
             batching_worker& worker,
-            value_type completedValue
-        ) :
-            awaiter_wrapper<completed_awaiter_type>(
-                [&]{ return worker.m_state->m_completed.wait_until_published(completedValue); }
-            )
-        {}
+            value_type completedValue)
+            : awaiter_wrapper<completed_awaiter_type>(
+                [&]
+                {
+                    return worker.m_state->m_completed.wait_until_published(completedValue);
+                })
+        {
+        }
 
         void await_resume()
         {
@@ -101,9 +106,6 @@ public:
         request_internal();
     }
 
-    // Request to run the task and wait for it to complete.
-    // The return value is true() if the task was run,
-    // false() if the task was cancelled due to a join().
     auto request_and_wait()
     {
         auto nextRequestedValue = request_internal();

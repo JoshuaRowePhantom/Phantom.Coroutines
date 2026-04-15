@@ -1,11 +1,17 @@
+module;
+
 #include <exception>
 #include <functional>
 #include <queue>
 #include <utility>
-import Phantom.Coroutines;
-#include "async_utility.h"
+#include <vector>
 
-namespace Phantom
+export module Phantom.System.AsyncMerge;
+
+export import Phantom.Coroutines;
+import Phantom.System.Async;
+
+export namespace Phantom
 {
 
 template<
@@ -14,14 +20,13 @@ template<
     typename TEndIterator,
     typename TComparer = std::less<TItem>
 >
-Phantom::Coroutines::async_generator<TItem> merge_sorted_generators(
+::Phantom::Coroutines::async_generator<TItem> merge_sorted_generators(
     TBeginIterator beginIterator,
     TEndIterator endIterator,
-    TComparer comparer = TComparer()
-)
+    TComparer comparer = TComparer())
 {
     using generator_type = std::decay_t<decltype(*beginIterator)>;
-    using iterator_type = Phantom::Coroutines::awaitable_result_type_t<decltype(std::declval<generator_type>().begin())>;
+    using iterator_type = ::Phantom::Coroutines::awaitable_result_type_t<decltype(std::declval<generator_type>().begin())>;
 
     struct entry
     {
@@ -31,21 +36,14 @@ Phantom::Coroutines::async_generator<TItem> merge_sorted_generators(
 
     auto entryComparer = [&](
         const entry& left,
-        const entry& right
-        )
+        const entry& right)
     {
-        // The comparer is a less-than comparer,
-        // the lists are sorted smallest-to-highest,
-        // so we want the highest item to be lower priority than the lowest item,
-        // therefore compare opposite to the caller's comparer.
         return comparer(
             **right.iterator,
-            **left.iterator
-        );
+            **left.iterator);
     };
 
-    std::priority_queue<entry, std::vector<entry>, decltype(entryComparer)> entries(
-        entryComparer);
+    std::priority_queue<entry, std::vector<entry>, decltype(entryComparer)> entries(entryComparer);
 
     std::vector<generator_type> generators;
     while (beginIterator != endIterator)
@@ -70,14 +68,14 @@ Phantom::Coroutines::async_generator<TItem> merge_sorted_generators(
         }
     }
 
-    while(entries.size())
+    while (entries.size())
     {
         auto next = entries.top();
         entries.pop();
 
         co_yield **next.iterator;
 
-        co_await++(*next.iterator);
+        co_await ++(*next.iterator);
 
         if (*next.iterator != generators[next.generatorIndex].end())
         {
