@@ -17,7 +17,6 @@ add_executable(
     "hash_tests.cpp"
     "invoke_as_awaitable_tests.cpp"
     "merge_tests.cpp"
-    "move_and_copy_counter.ixx"
     "pooled_ptr_tests.cpp" 
     "scope_tests.cpp" 
     "service_provider_tests.cpp" 
