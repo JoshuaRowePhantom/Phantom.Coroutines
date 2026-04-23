@@ -3,7 +3,7 @@ cmake_minimum_required (VERSION 3.24)
 add_library (
     Phantom.System
     STATIC
-    "empty.cpp"
+    "Utility.cpp"
 )
 
 target_sources(
@@ -31,7 +31,6 @@ target_sources(
     "Phantom.System.SinglePendingTask.ixx"
     "Phantom.System.StableRandom.ixx"
     "Phantom.System.Utility.ixx"
-    "empty.cpp"
 )
 
 target_link_libraries(

@@ -1,3 +1,5 @@
+#include <span>
+
 import Phantom.System.Concepts;
 
 namespace Phantom
