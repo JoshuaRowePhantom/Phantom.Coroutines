@@ -1,14 +1,13 @@
-#pragma once
+module;
 
-#include <type_traits>
 #include <span>
+#include <type_traits>
 
-namespace Phantom
+export module Phantom.System.Concepts;
+
+export namespace Phantom
 {
 
-
-// Determine if a given type is an instantiation of a template
-// accepting type arguments.
 namespace detail
 {
 template<

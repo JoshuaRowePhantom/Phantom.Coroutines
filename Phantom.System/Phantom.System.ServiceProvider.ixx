@@ -1,13 +1,16 @@
-#pragma once
+module;
 
-#include<tuple>
-#include<type_traits>
+#include <memory>
+#include <tuple>
+#include <type_traits>
+#include <utility>
 
-namespace Phantom
+export module Phantom.System.ServiceProvider;
+
+export namespace Phantom
 {
 namespace detail
 {
-// Determines if two services are compatible to be in a service list, i.e. they are not convertible to each other.
 template <
     typename TService,
     typename TOtherService
@@ -17,7 +20,6 @@ constexpr bool ServicesAreCompatible
 !std::is_convertible_v<TService, TOtherService>
 && !std::is_convertible_v<TOtherService, TService>;
 
-// Determine if a service is compatible with a list of other services.
 template<
     typename TService,
     typename ... TOtherServices
@@ -26,18 +28,12 @@ constexpr bool ServiceIsCompatibleWithOtherServices
 =
 (... && ServicesAreCompatible<TService, TOtherServices>);
 
-
-// Determine if a list of services is compatible.
-// A list of zero services is compatible.
 template<
     typename... TServices
 >
 constexpr bool ServiceListIsCompatible =
 true;
 
-// A list of one or more services is compatible
-// if the first service is compatible with the rest of the list,
-// and the rest of the list is a compatible list.
 template<
     typename TService,
     typename... TOtherServices
@@ -47,7 +43,6 @@ constexpr bool ServiceListIsCompatible<TService, TOtherServices...>
 ServiceIsCompatibleWithOtherServices<TService, TOtherServices...>
 && ServiceListIsCompatible<TOtherServices...>;
 
-// Now define the CompatibleServiceList concept.
 template<
     typename... TServices
 > concept CompatibleServiceList =
@@ -171,7 +166,6 @@ public:
         std::move(services)...)
     {}
 
-    // This constructor converts a const reference of an arbitrary service provider by copying each service in this type.
     template<
         typename ... TOtherServices
     > service_provider(
@@ -180,7 +174,6 @@ public:
         other.get<TServices>()...
     ) {}
 
-    // This constructor converts an r-value reference of an arbitrary service provider by forwarding each service in this type.
     template<
         typename ... TOtherServices
     > service_provider(
@@ -209,10 +202,6 @@ public:
             m_tuple).get();
     }
 
-    // Get a new service provider with all the specified additional services. 
-    // Produces a compiler error if there are duplicates.
-    // this = lvalue
-    // other = lvalue
     template<
         typename ... TNewServices
     >  service_provider<TServices..., TNewServices...> operator+(
@@ -225,10 +214,6 @@ public:
             );
     }
 
-    // Get a new service provider with all the specified additional services, overriding and dropping
-    // any duplicate services.
-    // this = lvalue
-    // other = lvalue
     template<
         typename ... TNewServices
     >  auto operator/(

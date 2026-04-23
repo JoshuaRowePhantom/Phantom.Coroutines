@@ -1,7 +1,7 @@
 #include "StandardIncludes.h"
 import Phantom.System.Async;
 import Phantom.Coroutines;
-#include "Phantom.System/async_value_source.h"
+import Phantom.System.AsyncValueSource;
 
 using Phantom::Coroutines::task;
 

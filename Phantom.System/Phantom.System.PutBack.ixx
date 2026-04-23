@@ -1,8 +1,13 @@
-#include <type_traits>
+module;
 
-namespace Phantom
+#include <type_traits>
+#include <utility>
+
+export module Phantom.System.PutBack;
+
+export namespace Phantom
 {
-// Conditionally move an rvalue reference back to another rvalue reference.
+
 template<
     typename T1,
     typename T2
@@ -11,11 +16,8 @@ template<
     const T2&
 )
 {
-    // In this case, do nothing, because the destination is not
-    // an rvalue reference.
 }
 
-// Conditionally move an rvalue reference back to another rvalue reference.
 template<
     typename T1,
     typename T2
@@ -24,11 +26,8 @@ template<
     T2&&
 )
 {
-    // In this case, do nothing, because the destination is not
-    // an rvalue reference.
 }
 
-// Conditionally move an rvalue reference back to another rvalue reference.
 template<
     typename T1,
     typename T2,

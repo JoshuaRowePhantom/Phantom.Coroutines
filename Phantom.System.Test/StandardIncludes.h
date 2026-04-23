@@ -1,7 +1,7 @@
 #pragma once
 
 #include <gtest/gtest.h>
-#include "Phantom.System/utility.h"
+import Phantom.System.Utility;
 
 #ifdef NDEBUG
 #define PerformanceTest(name) name

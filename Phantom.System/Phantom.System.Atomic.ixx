@@ -1,6 +1,10 @@
+module;
+
 #include <atomic>
 
-namespace Phantom
+export module Phantom.System.Atomic;
+
+export namespace Phantom
 {
 
 template<

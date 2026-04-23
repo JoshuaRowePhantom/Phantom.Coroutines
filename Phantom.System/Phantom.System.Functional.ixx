@@ -1,8 +1,12 @@
-#pragma once
+module;
 
 #include <functional>
+#include <type_traits>
+#include <utility>
 
-namespace Phantom
+export module Phantom.System.Functional;
+
+export namespace Phantom
 {
 
 template<

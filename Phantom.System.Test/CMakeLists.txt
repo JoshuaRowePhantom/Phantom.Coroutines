@@ -17,14 +17,13 @@ add_executable(
     "hash_tests.cpp"
     "invoke_as_awaitable_tests.cpp"
     "merge_tests.cpp"
-    "move_and_copy_counter.h"
+    "move_and_copy_counter.ixx"
     "pooled_ptr_tests.cpp" 
     "scope_tests.cpp" 
     "service_provider_tests.cpp" 
     "single_pending_task_tests.cpp" 
     "StandardIncludes.h"
     "ThreadingTests.cpp"
-    "ThreadingTests.h"
     "utility_test.cpp"
 )
 
@@ -34,6 +33,15 @@ target_link_libraries(
     GTest::gtest
     GTest::gtest_main
     Phantom.Coroutines.Modules
+)
+
+target_sources(
+    Phantom.System.Test
+    PRIVATE
+    FILE_SET CXX_MODULES
+    TYPE CXX_MODULES
+    FILES
+    "move_and_copy_counter.ixx"
 )
 
 enable_testing()

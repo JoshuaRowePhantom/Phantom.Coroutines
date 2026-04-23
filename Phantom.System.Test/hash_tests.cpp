@@ -1,5 +1,5 @@
 #include "StandardIncludes.h"
-#include "Phantom.System/hash.h"
+import Phantom.System.Hash;
 
 namespace Phantom
 {

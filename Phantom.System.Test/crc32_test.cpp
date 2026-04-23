@@ -1,5 +1,5 @@
 #include "StandardIncludes.h"
-#include "Phantom.System/crc32.h"
+import Phantom.System.Crc32;
 
 namespace Phantom
 {

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
-#include "Phantom.System/lifetime_tracker.h"
-#include "Phantom.System/utility.h"
+import Phantom.System.LifetimeTracker;
+import Phantom.System.Utility;
 
 namespace Phantom
 {

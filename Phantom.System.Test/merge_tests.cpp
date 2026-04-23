@@ -1,8 +1,8 @@
 #include "StandardIncludes.h"
 #include "async_test.h"
-#include "Phantom.System/lifetime_tracker.h"
 #include <string>
 #include <vector>
+import Phantom.System.LifetimeTracker;
 import Phantom.System.AsyncMerge;
 
 namespace Phantom

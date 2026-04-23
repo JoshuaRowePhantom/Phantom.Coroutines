@@ -1,9 +1,13 @@
-#pragma once
+module;
 
 #include <memory>
-#include "utility.h"
+#include <utility>
 
-namespace Phantom
+export module Phantom.System.PooledPtr;
+
+import Phantom.System.Utility;
+
+export namespace Phantom
 {
     template<typename TPooled>
     concept SelfReturnable = requires (TPooled * p)

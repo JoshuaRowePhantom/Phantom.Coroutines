@@ -3,23 +3,7 @@ cmake_minimum_required (VERSION 3.24)
 add_library (
     Phantom.System
     STATIC
-    "async_value_source.h"
-    "concepts.h" 
-    "crc32.h" 
     "empty.cpp"
-    "encompassing_pending_task.h"
-    "functional.h"
-    "hash.h"
-    "lifetime_tracker.h" 
-    "pooled_ptr.h" 
-    "put_back.h"
-    "scope.h"
-    "service_provider.h"
-    "single_pending_task.h"
-    "stable_random.h"
-     
-      
-    "utility.h" 
 )
 
 target_sources(
@@ -31,9 +15,23 @@ target_sources(
     "Phantom.System.Async.ixx"
     "Phantom.System.AsyncMerge.ixx"
     "Phantom.System.AsyncLocking.ixx"
+    "Phantom.System.AsyncValueSource.ixx"
+    "Phantom.System.Atomic.ixx"
     "Phantom.System.Batching.ixx"
-    "Phantom.System.PendingTask.ixx"
+    "Phantom.System.Concepts.ixx"
+    "Phantom.System.Crc32.ixx"
+    "Phantom.System.EncompassingPendingTask.ixx"
+    "Phantom.System.Functional.ixx"
+    "Phantom.System.Hash.ixx"
+    "Phantom.System.LifetimeTracker.ixx"
+    "Phantom.System.PooledPtr.ixx"
+    "Phantom.System.PutBack.ixx"
     "Phantom.System.Scope.ixx"
+    "Phantom.System.ServiceProvider.ixx"
+    "Phantom.System.SinglePendingTask.ixx"
+    "Phantom.System.StableRandom.ixx"
+    "Phantom.System.Utility.ixx"
+    "empty.cpp"
 )
 
 target_link_libraries(

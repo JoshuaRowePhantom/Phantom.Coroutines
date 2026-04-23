@@ -1,15 +1,23 @@
-#pragma once
+module;
 
-namespace Phantom
+#include <memory>
+
+export module Phantom.System.Test.MoveAndCopyCounter;
+
+export namespace Phantom
 {
 
 struct move_and_copy_counter
 {
     struct counts
     {
+        mutable int m_moveFromCount;
+        mutable int m_copyFromCount;
         mutable int m_movedCount;
         mutable int m_copiedCount;
+        mutable int m_moveAssignedFromCount;
         mutable int m_moveAssignedCount;
+        mutable int m_copyAssignedFromCount;
         mutable int m_copyAssignedCount;
 
         counts()
@@ -26,7 +34,7 @@ struct move_and_copy_counter
         }
     };
 
-    shared_ptr<counts> m_counts;
+    std::shared_ptr<counts> m_counts;
 
     move_and_copy_counter()
         :
@@ -47,8 +55,8 @@ struct move_and_copy_counter
     ) :
         m_counts(other.m_counts)
     {
-        m_counts.m_movedCount++;
-        other.m_counts.m_moveFromCount++;
+        m_counts->m_movedCount++;
+        other.m_counts->m_moveFromCount++;
     }
 
 };

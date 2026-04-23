@@ -1,15 +1,19 @@
-#pragma once
+module;
 
 #include <concepts>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <span>
-#include "concepts.h"
+#include <type_traits>
+#include <utility>
 
-namespace Phantom
+export module Phantom.System.Utility;
+
+import Phantom.System.Concepts;
+
+export namespace Phantom
 {
-// A constant value false that depends on its name,
-// for use in static_assert.
 template<typename T>
 constexpr bool always_false = false;
 
@@ -50,8 +54,6 @@ auto copy_shared(
     return std::make_shared<std::decay_t<T>>(other);
 }
 
-// A value_factory is implicitly convertible to its type T,
-// and constructs such an object from a lambda expression.
 template<
     typename T,
     typename Lambda = std::function<T()>
@@ -143,8 +145,6 @@ template<
     std::invocable Lambda
 > value_factory(Lambda) -> value_factory<std::invoke_result_t<std::decay_t<Lambda>>, std::decay_t<Lambda>>;
 
-// Make a value_factory that constructs a value of type T
-// from the given arguments.
 template<typename T, typename... Args>
 auto make_forwarding_value_factory(
     Args&&... args
@@ -171,13 +171,6 @@ struct shared_with_strong_reference
     {}
 };
 
-// Make an std::shared_ptr to a value that is constructed in-place,
-// and maintain a strong reference to another object as part of
-// the resulting shared_ptr.
-//
-// This is useful when the arguments' lifetimes are controlled by
-// the strongReference, and the argument lifetimes should exceed
-// the lifetime of the constructed object.
 template<
     typename T, 
     typename Reference,

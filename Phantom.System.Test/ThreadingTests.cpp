@@ -1,5 +1,4 @@
 #include "gtest/gtest.h"
-#include "ThreadingTests.h"
 #include <string>
 
 TEST(ThreadingTests, First)

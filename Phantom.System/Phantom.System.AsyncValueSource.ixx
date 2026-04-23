@@ -1,10 +1,14 @@
-#pragma once
+module;
 
-#include "utility.h"
+#include <exception>
+#include <utility>
 #include <variant>
+
+export module Phantom.System.AsyncValueSource;
+
 import Phantom.Coroutines;
 
-namespace Phantom
+export namespace Phantom
 {
 
 template<

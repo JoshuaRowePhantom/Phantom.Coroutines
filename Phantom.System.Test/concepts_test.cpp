@@ -1,4 +1,4 @@
-#include "Phantom.System/concepts.h"
+import Phantom.System.Concepts;
 
 namespace Phantom
 {

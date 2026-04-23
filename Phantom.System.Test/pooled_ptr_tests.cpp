@@ -1,5 +1,5 @@
-#include "Phantom.System/pooled_ptr.h"
 #include "gtest/gtest.h"
+import Phantom.System.PooledPtr;
 
 namespace Phantom::System
 {

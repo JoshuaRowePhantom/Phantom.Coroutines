@@ -1,5 +1,5 @@
 #include "StandardIncludes.h"
-#include "Phantom.System/service_provider.h"
+import Phantom.System.ServiceProvider;
 
 namespace Phantom
 {

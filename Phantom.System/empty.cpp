@@ -1,4 +1,6 @@
-#include "utility.h"
+module;
+
+module Phantom.System.Utility;
 
 namespace Phantom::detail
 {

@@ -1,6 +1,12 @@
-#pragma once
+module;
 
-namespace Phantom
+#include <cstddef>
+#include <functional>
+#include <type_traits>
+
+export module Phantom.System.Hash;
+
+export namespace Phantom
 {
 
 void hash_combine(size_t& seed, const auto& value)

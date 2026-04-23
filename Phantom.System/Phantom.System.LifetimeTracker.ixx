@@ -1,7 +1,11 @@
-#include <assert.h>
-#include <memory>
+module;
 
-namespace Phantom
+#include <assert.h>
+#include <cstddef>
+
+export module Phantom.System.LifetimeTracker;
+
+export namespace Phantom
 {
 
 class lifetime_tracker;
