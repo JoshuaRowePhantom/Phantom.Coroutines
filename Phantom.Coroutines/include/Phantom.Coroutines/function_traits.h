@@ -21,7 +21,6 @@ struct function_traits
 };
 
 // Handle pointers to functions
-PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Function
 >
