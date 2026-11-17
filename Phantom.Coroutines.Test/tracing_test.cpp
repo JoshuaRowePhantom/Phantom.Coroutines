@@ -2953,7 +2953,7 @@ ASYNC_TEST_F(tracing_tests, traces_await_transform)
         decltype(filter)
         ) -> test_traced_task<>
         {
-            co_await std::suspend_never{};
+            co_await suspend_never{};
         };
 
     co_await taskLambda(tracedEventsChecker, filter);
@@ -3521,7 +3521,7 @@ ASYNC_TEST_F(tracing_tests, suppress_trace_suppresses_await_transform_tracing)
         decltype(filter)
         ) -> test_traced_task<>
         {
-            co_await suppress_trace{ std::suspend_never{} };
+            co_await suppress_trace{ suspend_never{} };
         };
 
     co_await taskLambda(tracedEventsChecker, filter);

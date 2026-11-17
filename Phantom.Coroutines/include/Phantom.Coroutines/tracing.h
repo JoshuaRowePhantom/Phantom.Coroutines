@@ -3,6 +3,7 @@
 #ifndef PHANTOM_COROUTINES_COMPILING_MODULES
 #include <concepts>
 #include <exception>
+#include <optional>
 #include <source_location>
 #include <tuple>
 #include <type_traits>
