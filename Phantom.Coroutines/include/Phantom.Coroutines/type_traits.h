@@ -499,7 +499,6 @@ template<
     typename T
 > constexpr bool is_optional = false;
 
-PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename T
 > constexpr bool is_optional<std::optional<T>> = true;
@@ -641,7 +640,6 @@ template<
     using BaseTrue::BaseTrue;
 };
 
-PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename BaseTrue,
     typename BaseFalse

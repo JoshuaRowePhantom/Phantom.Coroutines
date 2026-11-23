@@ -30,7 +30,6 @@ template<
     detail::is_atomic_state_type State
 > class awaiter_list;
 
-PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename DerivedAwaiter
 > class awaiter_list_entry<
@@ -52,7 +51,6 @@ public:
     }
 };
 
-PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename DerivedAwaiter
 > class awaiter_list_entry<
@@ -92,7 +90,6 @@ template<
     is_await_cancellation_policy AwaitCancellationPolicy
 > class awaiter_list_mutex;
 
-PHANTOM_COROUTINES_MODULE_EXPORT
 template<
 > class awaiter_list_mutex<
     await_is_cancellable
@@ -112,7 +109,6 @@ protected:
 PHANTOM_COROUTINES_MODULE_EXPORT
 using std::adopt_lock;
 
-PHANTOM_COROUTINES_MODULE_EXPORT
 template<
 > class awaiter_list_mutex<
     await_is_not_cancellable

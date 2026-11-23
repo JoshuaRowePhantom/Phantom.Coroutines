@@ -67,7 +67,6 @@ struct function_traits<
 #define PHANTOM_COROUTINE_FUNCTION_TRAITS_RVALUE_REF_QUALIFIED_VALUE_rvalue true
 
 #define PHANTOM_COROUTINE_FUNCTION_TRAITS_VARIATION(const_keyword, volatile_keyword, noexcept_keyword, ref_token) \
-    PHANTOM_COROUTINES_MODULE_EXPORT \
     template< \
         typename ReturnType, \
         typename... Args \

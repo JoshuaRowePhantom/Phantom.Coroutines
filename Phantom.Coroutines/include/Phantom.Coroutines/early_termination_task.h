@@ -783,7 +783,6 @@ template<
 >
 class early_termination_promise_inheritor;
 
-PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Promise,
     typename ... Policies,
