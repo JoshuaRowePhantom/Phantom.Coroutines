@@ -13,6 +13,7 @@ import Phantom.Coroutines.task;
 #include "Phantom.Coroutines/task.h"
 #endif
 #include "awaiters.h"
+#pragma warning (disable: 5028)
 #include <chrono>
 #include <future>
 
