@@ -2,6 +2,7 @@
 #define PHANTOM_COROUTINES_INCLUDE_POLICIES_H
 #ifndef PHANTOM_COROUTINES_COMPILING_MODULES
 #include<concepts>
+#include<type_traits>
 #include "detail/config_macros.h"
 #include "type_traits.h"
 #endif
@@ -11,6 +12,105 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
+
+namespace Policies
+{
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename T
+> struct policy_type : std::type_identity<T>
+{
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename T,
+    typename U
+>
+constexpr bool operator==(
+    const policy_type<T>&,
+    const policy_type<U>&
+    )
+{
+    return std::is_same_v<T, U>;
+}
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+struct unspecified {};
+
+// Given two policy values, choose either the left
+// value or the right value. If the right value is
+// a null object type, choose the left value,
+// otherwise choose the right value.
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr auto Combine(
+    const auto& left,
+    const auto& right
+)
+{
+    using right_type = std::remove_cvref_t<decltype(right)>;
+    
+    if constexpr (std::same_as<unspecified, right_type>)
+    {
+        return left;
+    }
+    else
+    {
+        return right;
+    }
+}
+
+// Base class for policy objects, used to inherit default operators.
+PHANTOM_COROUTINES_MODULE_EXPORT
+struct policy
+{
+    using unspecified = Policies::unspecified;
+
+    template<
+        typename T
+    > using policy_type = Policies::policy_type<T>;
+
+    static constexpr auto Combine(
+        const auto& left,
+        const auto& right)
+    {
+        return Policies::Combine(left, right);
+    }
+
+    friend constexpr bool operator==(
+        const policy&,
+        const policy&
+        ) = default;
+
+    template<
+        std::derived_from<policy> Left,
+        std::derived_from<policy> Right
+    >
+    friend constexpr bool operator==(
+        const Left& left,
+        const Right& right
+        )
+        requires !std::same_as<Left, Right>
+    {
+        return false;
+    }
+
+    template<
+        std::derived_from<policy> Left,
+        std::derived_from<policy> Right
+    >
+    friend constexpr bool operator!=(
+        const Left& left,
+        const Right& right
+        )
+        requires !std::same_as<Left, Right>
+    {
+        return true;
+    }
+};
+
+}
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 struct concrete_policy {};
