@@ -16,6 +16,30 @@ namespace Phantom::Coroutines
 namespace Policies
 {
 
+// This namespace defines the policy framework used to configure behaviors of coroutine primtiives.
+//
+// A primitive declares a policy template type:
+//      template <...> struct primitive_policy : policy
+// 
+// A primitive declares a default policy value:
+//      constexpr auto default_primitive_policy = primitive_policy<...>{ .value1 = ...; .value2 = ...; };
+// 
+// Such a type is expected to declare an operator+ that combines two primitive_policy values into one
+// using the Combine() primitive.
+//
+// The primitive itself should accept a template parameter value,
+// combine it with its own defaults:
+// 
+// template<auto Policy = default_primitive_policy>
+// struct primitive : policy_consumer<Policy, default_primitive_policy>
+// {
+//     static constexpr auto policy = default_primitive_policy + Policy;
+//     // Use the policy.
+// };
+// 
+// Represent a type as a value.
+// This is used to provide data that cannot be used directly as a value,
+// such as a type used for other purposes instead of 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename T
@@ -23,6 +47,9 @@ template<
 {
 };
 
+// Compare two policy_type values for equality.
+// For example, policy_type<int>{} == policy_type<int>{} is true,
+// but policy_type<int>{} == policy_type<float>{} is false.
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename T,
@@ -44,8 +71,22 @@ template<
 >
 using policy_type_t = typename decltype(PolicyType)::type;
 
+// Represent an unspecified value in a policy template.
+// This is used as a placeholder so that users need not specify
+// every value in a policy.
 PHANTOM_COROUTINES_MODULE_EXPORT
 struct unspecified {};
+
+// USed to disambiguate operator+ overloads.
+// Policies should use the syntax:
+// 
+//  constexpr auto operator+(
+//      Policies::is_specified auto other
+//  ) const
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename T
+> concept is_specified = !std::same_as<unspecified, std::remove_cvref_t<T>>;
 
 // Given two policy values, choose either the left
 // value or the right value. If the right value is
@@ -120,6 +161,47 @@ struct policy
         requires !std::same_as<Left, Right>
     {
         return true;
+    }
+
+    // operator+ overloads that accept unspecified
+    template<
+        std::derived_from<policy> Policy
+    >
+    friend constexpr auto operator+(
+        const unspecified&,
+        const Policy& other
+        )
+    {
+        return other;
+    }
+
+    template<
+        std::derived_from<policy> Policy
+    >
+    friend constexpr auto operator+(
+        const Policy& other,
+        const unspecified&
+        )
+    {
+        return other;
+    }
+};
+
+// Base class for policy consumers, used to inherit utility names.
+// policy_consumer-derived classes are expected to declare a public static constexpr auto policy value, 
+// which is the result of combining the default policy with the user-specified policy.
+PHANTOM_COROUTINES_MODULE_EXPORT
+struct policy_consumer
+{
+    template<
+        auto V
+    >
+    using policy_type_t = Policies::policy_type_t<V>;
+
+    static constexpr auto policies(
+        const auto&... policyValues)
+    {
+        return (policyValues + ...);
     }
 };
 
