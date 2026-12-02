@@ -66,4 +66,12 @@ ASYNC_TEST(async_latch_test, latch_releases_at_count_less_than_0)
     co_await scope.join();
 }
 
-}
+static_assert(
+    default_async_latch_policy == async_latch_policy{ .event_type = Policies::policy_type<async_manual_reset_event<>>{} }
+);
+
+static_assert(
+    default_async_latch_policy + async_latch_policy{ } == default_async_latch_policy
+    );
+
+} // namespace Phantom::Coroutines

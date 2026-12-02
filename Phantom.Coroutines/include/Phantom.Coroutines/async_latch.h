@@ -15,12 +15,46 @@ namespace Phantom::Coroutines
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    typename Event = async_manual_reset_event<>
+    typename Event = Policies::unspecified
+>
+struct async_latch_policy : Policies::policy
+{
+    Event event_type;
+
+    constexpr auto operator+(
+        const auto& other
+        ) const
+    {
+        return async_latch_policy
+        {
+            .event_type = Combine(event_type, other.event_type),
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_latch_policy& lhs,
+        const async_latch_policy& rhs
+        ) = default;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr auto default_async_latch_policy = async_latch_policy
+{
+    .event_type = Policies::policy_type<async_manual_reset_event<>>{},
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    auto Policy = default_async_latch_policy
 >
 class async_latch
 {
+public:
+    using event_type = typename decltype(Policy.event_type)::type;
+private:
+
     std::atomic<ptrdiff_t> m_count;
-    Event m_event;
+    event_type m_event;
 
 public:
     async_latch(
