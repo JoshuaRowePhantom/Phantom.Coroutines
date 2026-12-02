@@ -22,7 +22,7 @@ struct async_latch_policy : Policies::policy
     Event event_type;
 
     constexpr auto operator+(
-        const auto& other
+        Policies::is_specified auto other
         ) const
     {
         return async_latch_policy
@@ -45,12 +45,15 @@ constexpr auto default_async_latch_policy = async_latch_policy
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    auto Policy = default_async_latch_policy
+    auto Policy = Policies::unspecified{}
 >
-class async_latch
+class async_latch : public Policies::policy_consumer
 {
 public:
-    using event_type = typename decltype(Policy.event_type)::type;
+    static constexpr auto policy = policies(default_async_latch_policy, Policy);
+
+    using event_type = policy_type_t<policy.event_type>;
+
 private:
 
     std::atomic<ptrdiff_t> m_count;
