@@ -36,6 +36,14 @@ constexpr bool operator==(
     return std::is_same_v<T, U>;
 }
 
+// Given a policy_type value, extract the type it refers to.
+// For example, policy_type_t<policy_type<int>{}> is int.
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    auto PolicyType
+>
+using policy_type_t = typename decltype(PolicyType)::type;
+
 PHANTOM_COROUTINES_MODULE_EXPORT
 struct unspecified {};
 
@@ -70,6 +78,11 @@ struct policy
     template<
         typename T
     > using policy_type = Policies::policy_type<T>;
+
+    template<
+        auto V
+    >
+    using policy_type_t = Policies::policy_type_t<V>;
 
     static constexpr auto Combine(
         const auto& left,
@@ -269,7 +282,6 @@ template<
 {
     using type = T;
 };
-
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 using default_continuation_type = continuation_type<coroutine_handle<>>;
