@@ -208,7 +208,9 @@ struct policy_consumer
 }
 
 PHANTOM_COROUTINES_MODULE_EXPORT
-struct concrete_policy {};
+struct concrete_policy : Policies::policy
+{
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
