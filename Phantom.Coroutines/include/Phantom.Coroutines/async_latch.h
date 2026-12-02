@@ -47,7 +47,7 @@ PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     auto Policy = Policies::unspecified{}
 >
-class async_latch : public Policies::policy_consumer
+class async_latch : Policies::policy_consumer
 {
 public:
     static constexpr auto policy = policies(default_async_latch_policy, Policy);
