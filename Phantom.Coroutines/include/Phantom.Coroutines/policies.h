@@ -47,6 +47,22 @@ template<
 {
 };
 
+// Discern if a type is a policy_type<T> instance
+template<
+    typename T
+> constexpr bool is_policy_type_v = false;
+
+template<
+    typename T
+> requires std::derived_from<T, policy_type<typename T::type>>
+constexpr bool is_policy_type_v<T> = true;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename T
+>
+concept is_policy_type = is_policy_type_v<T>;
+
 // Compare two policy_type values for equality.
 // For example, policy_type<int>{} == policy_type<int>{} is true,
 // but policy_type<int>{} == policy_type<float>{} is false.
