@@ -79,9 +79,11 @@ template<
     auto Policy = Policies::unspecified{}
 > class async_auto_reset_event : Policies::policy_consumer
 {
+public:
     static constexpr is_async_auto_reset_event_policy auto policy = default_async_auto_reset_event_policy + Policy;
     using continuation_type = policy_type_t<policy.continuation_type>;
 
+private:
     struct state_type
     {
         size_t m_waitingCount = 0;
