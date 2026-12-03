@@ -14,65 +14,90 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename EventType = Policies::unspecified
+>
+struct async_promise_policy : Policies::policy
 {
+    EventType event_type;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return async_promise_policy
+        {
+            .event_type = event_type + other.event_type,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_promise_policy& lhs,
+        const async_promise_policy& rhs
+        ) = default;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename Policy
+>
+concept is_async_promise_policy =
+    Policies::is_policy_type<decltype(Policy::event_type)>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_async_promise_policy auto default_async_promise_policy = async_promise_policy
+{
+    .event_type = Policies::policy_type<async_manual_reset_event<>>{},
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Value,
-    is_template_instantiation<basic_async_manual_reset_event> Event
-> class basic_async_promise;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename Value,
-    is_async_manual_reset_event_policy... Policy
-> using async_promise = basic_async_promise<
-    Value,
-    async_manual_reset_event<Policy...>
->;
-
-template<
-    typename Value,
-    is_template_instantiation<basic_async_manual_reset_event> Event
-> class basic_async_promise
-    :
-    storage_for<Value>
+    auto Policy = Policies::unspecified{}
+> class async_promise :
+    Policies::policy_consumer,
+    detail::storage_for<Value>
 {
-    Event m_event;
+public:
+    static constexpr is_async_promise_policy auto policy = default_async_promise_policy + Policy;
+    using event_type = policy_type_t<policy.event_type>;
 
-    typedef awaiter_type<async_manual_reset_event<>> manual_reset_event_awaiter_type;
+    event_type m_event;
+
+    using event_awaiter_type = awaiter_type<event_type>;
 
     struct awaiter_key {};
 
     class awaiter
         :
-    public awaiter_wrapper<Event&>
+    public awaiter_wrapper<event_type&>
     {
-        basic_async_promise& m_promise;
+        async_promise& m_promise;
 
     public:
         awaiter(
-            basic_async_promise& promise,
+            async_promise& promise,
             awaiter_key = {}
         ) :
             m_promise(promise),
-            awaiter_wrapper<Event&>{ [&]() -> decltype(auto) { return (promise.basic_async_promise::m_event); } }
+            awaiter_wrapper<event_type&>{ [&]() -> decltype(auto) { return (promise.async_promise::m_event); } }
         {}
 
         Value& await_resume() const noexcept
         {
-            return m_promise.basic_async_promise::template as<Value>();
+            return m_promise.async_promise::template as<Value>();
         }
     };
 
 public:
-    basic_async_promise()
+    async_promise()
     {}
 
     template<
         typename... Args
-    > basic_async_promise(
+    > async_promise(
         Args&&... args
     )
     {
@@ -81,7 +106,7 @@ public:
         );
     }
 
-    ~basic_async_promise()
+    ~async_promise()
     {
         if (m_event.is_set())
         {
@@ -103,20 +128,16 @@ public:
         Args&&... args
     )
     {
-        assert(!self.basic_async_promise::m_event.is_set());
+        assert(!self.async_promise::m_event.is_set());
 
-        auto& result = self.basic_async_promise::storage_for::template emplace<Value>(
+        auto& result = self.async_promise::storage_for::template emplace<Value>(
             std::forward<Args>(args)...
         );
 
-        self.basic_async_promise::m_event.set();
+        self.async_promise::m_event.set();
 
         return result;
     }
 };
-}
 
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::async_promise;
-
-}
+} // namespace Phantom::Coroutines
