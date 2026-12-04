@@ -158,8 +158,8 @@ struct policy
         std::derived_from<policy> Right
     >
     friend constexpr bool operator==(
-        const Left& left,
-        const Right& right
+        const Left&,
+        const Right&
         )
         requires !std::same_as<Left, Right>
     {
@@ -171,8 +171,8 @@ struct policy
         std::derived_from<policy> Right
     >
     friend constexpr bool operator!=(
-        const Left& left,
-        const Right& right
+        const Left&,
+        const Right&
         )
         requires !std::same_as<Left, Right>
     {
@@ -200,6 +200,18 @@ struct policy
         )
     {
         return other;
+    }
+
+    template<
+        std::derived_from<policy> Left,
+        std::derived_from<policy> Right
+    >
+    friend constexpr auto operator+(
+        const Left&,
+        const Right& right
+        )
+    {
+        return right;
     }
 };
 
