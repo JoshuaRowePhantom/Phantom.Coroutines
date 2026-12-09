@@ -94,7 +94,7 @@ private:
             async_manual_reset_event* m_event;
         };
 
-        coroutine_handle<> m_continuation;
+        continuation_type m_continuation;
 
         awaiter(
             async_manual_reset_event* event
@@ -111,7 +111,7 @@ private:
         }
 
         bool await_suspend(
-            coroutine_handle<> continuation
+            continuation_type continuation
         ) noexcept
         {
             auto nextStateLambda = [&](auto previousState) -> state_type

@@ -37,15 +37,14 @@ namespace Policies
 //     // Use the policy.
 // };
 // 
+
 // Represent a type as a value.
 // This is used to provide data that cannot be used directly as a value,
 // such as a type used for other purposes instead of 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename T
-> struct policy_type : std::type_identity<T>
-{
-};
+> struct policy_type;
 
 // Discern if a type is a policy_type<T> instance
 template<
@@ -62,23 +61,6 @@ template<
     typename T
 >
 concept is_policy_type = is_policy_type_v<T>;
-
-// Compare two policy_type values for equality.
-// For example, policy_type<int>{} == policy_type<int>{} is true,
-// but policy_type<int>{} == policy_type<float>{} is false.
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename T,
-    typename U
->
-constexpr bool operator==(
-    const policy_type<T>&,
-    const policy_type<U>&
-    )
-{
-    return std::is_same_v<T, U>;
-}
-
 // Given a policy_type value, extract the type it refers to.
 // For example, policy_type_t<policy_type<int>{}> is int.
 PHANTOM_COROUTINES_MODULE_EXPORT
@@ -87,11 +69,8 @@ template<
 >
 using policy_type_t = typename decltype(PolicyType)::type;
 
-// Represent an unspecified value in a policy template.
-// This is used as a placeholder so that users need not specify
-// every value in a policy.
 PHANTOM_COROUTINES_MODULE_EXPORT
-struct unspecified {};
+struct unspecified;
 
 // Used to disambiguate operator+ overloads.
 // Policies should use the syntax:
@@ -115,25 +94,87 @@ template<
     typename T
 > concept is_specified = !is_unspecified<T>;
 
-// Given two policy values, choose either the left
-// value or the right value. If the right value is
-// a null object type, choose the left value,
-// otherwise choose the right value.
+// Represent an unspecified value in a policy template.
+// This is used as a placeholder so that users need not specify
+// every value in a policy.
 PHANTOM_COROUTINES_MODULE_EXPORT
-constexpr auto Combine(
-    const auto& left,
-    const auto& right
-)
+struct unspecified
 {
-    if constexpr (is_unspecified<decltype(right)>)
+    // Combining an unspecified value with a specified value always produces the specified value
+    friend constexpr auto operator+(
+        const unspecified&,
+        const is_specified auto& other
+        )
     {
-        return left;
+        return other;
     }
-    else
+
+    friend constexpr auto operator+(
+        const is_specified auto& other,
+        const unspecified&
+        )
     {
-        return right;
+        return other;
     }
-}
+
+    friend constexpr auto operator+(
+        const unspecified&,
+        const unspecified&
+        )
+    {
+        return unspecified{};
+    }
+
+    friend constexpr auto operator==(
+        const unspecified&,
+        const unspecified&
+        )
+    {
+        return true;
+    }
+
+    friend constexpr auto operator!=(
+        const unspecified&,
+        const unspecified&
+        )
+    {
+        return false;
+    }
+
+    friend constexpr auto operator==(
+        const auto& other,
+        const unspecified&
+        )
+    {
+        return false;
+    }
+
+
+    friend constexpr auto operator==(
+        const unspecified&,
+        const auto& other
+        )
+    {
+        return false;
+    }
+
+    friend constexpr auto operator!=(
+        const auto& other,
+        const unspecified&
+        )
+    {
+        return true;
+    }
+
+
+    friend constexpr auto operator!=(
+        const unspecified&,
+        const auto& other
+        )
+    {
+        return true;
+    }
+};
 
 // Base class for policy objects, used to inherit default operators.
 PHANTOM_COROUTINES_MODULE_EXPORT
@@ -149,13 +190,6 @@ struct policy
         auto V
     >
     using policy_type_t = Policies::policy_type_t<V>;
-
-    static constexpr auto Combine(
-        const auto& left,
-        const auto& right)
-    {
-        return Policies::Combine(left, right);
-    }
 
     friend constexpr bool operator==(
         const policy&,
@@ -188,29 +222,8 @@ struct policy
         return true;
     }
 
-    // operator+ overloads that accept unspecified
-    template<
-        std::derived_from<policy> Policy
-    >
-    friend constexpr auto operator+(
-        const unspecified&,
-        const Policy& other
-        )
-    {
-        return other;
-    }
-
-    template<
-        std::derived_from<policy> Policy
-    >
-    friend constexpr auto operator+(
-        const Policy& other,
-        const unspecified&
-        )
-    {
-        return other;
-    }
-
+    // For policy-derived types that do not provide their own operator+,
+    // this combines them by choosing the right-most value.
     template<
         std::derived_from<policy> Left,
         std::derived_from<policy> Right
@@ -225,6 +238,29 @@ struct policy
         )
     {
         return right;
+    }
+};
+
+// Represent a type as a value.
+// This is used to provide data that cannot be used directly as a value,
+// such as a type used for other purposes instead of 
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename T
+> struct policy_type : std::type_identity<T>, policy
+{
+    // Compare two policy_type values for equality.
+    // For example, policy_type<int>{} == policy_type<int>{} is true,
+    // but policy_type<int>{} == policy_type<float>{} is false.
+    template<
+        typename U
+    >
+    friend constexpr bool operator==(
+        const policy_type&,
+        const policy_type<U>&
+        )
+    {
+        return std::is_same_v<T, U>;
     }
 };
 

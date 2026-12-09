@@ -5,6 +5,7 @@ import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_scope;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.suspend_result;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
@@ -12,6 +13,7 @@ import Phantom.Coroutines.type_traits;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/suspend_result.h"
 #include "Phantom.Coroutines/sync_wait.h"
 #include "Phantom.Coroutines/task.h"
@@ -20,6 +22,28 @@ import Phantom.Coroutines.type_traits;
 
 using namespace Phantom::Coroutines;
 using namespace Phantom::Coroutines::detail;
+
+static_assert(
+    default_async_manual_reset_event_policy == async_manual_reset_event_policy
+    {
+        .cancellation = await_is_not_cancellable{},
+        .awaiter_cardinality = multiple_awaiters{},
+        .continuation_type = default_continuation_type{},
+        .await_result_on_destruction = noop_on_destroy{},
+    }
+);
+
+static_assert(
+    default_async_manual_reset_event_policy + async_manual_reset_event_policy{} == default_async_manual_reset_event_policy
+);
+
+static_assert(
+    async_manual_reset_event<>::policy == default_async_manual_reset_event_policy
+);
+
+static_assert(
+    async_manual_reset_event<async_manual_reset_event_policy{}>::policy == default_async_manual_reset_event_policy
+);
 
 static_assert(is_awaitable<async_manual_reset_event<>>);
 static_assert(is_awaitable<async_manual_reset_event<>&>);
@@ -110,4 +134,3 @@ TEST(manual_reset_event_test, Set_before_await_causes_awaiter_to_not_suspend_and
     ASSERT_EQ(false, suspendResult.did_suspend());
     ASSERT_EQ(true, stateAfterWait);
 }
-
