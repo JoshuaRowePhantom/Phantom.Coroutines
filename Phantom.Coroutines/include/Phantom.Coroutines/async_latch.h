@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstddef>
 #include "async_manual_reset_event.h"
+#include "policies.h"
 #include "type_traits.h"
 #endif
 
@@ -32,7 +33,7 @@ struct async_latch_policy : Policies::policy
     {
         return Coroutines::async_latch_policy
         {
-            .event_type = Combine(event_type, other.event_type),
+            .event_type = event_type + other.event_type,
         };
     }
 
@@ -43,7 +44,7 @@ struct async_latch_policy : Policies::policy
 };
 
 PHANTOM_COROUTINES_MODULE_EXPORT
-constexpr auto default_async_latch_policy = async_latch_policy
+constexpr is_async_latch_policy auto default_async_latch_policy = async_latch_policy
 {
     .event_type = Policies::policy_type<async_manual_reset_event<>>{},
 };
@@ -55,7 +56,7 @@ template<
 class async_latch : Policies::policy_consumer
 {
 public:
-    static constexpr auto policy = policies(default_async_latch_policy, Policy);
+    static constexpr is_async_latch_policy auto policy = default_async_latch_policy + Policy;
 
     using event_type = policy_type_t<policy.event_type>;
 
