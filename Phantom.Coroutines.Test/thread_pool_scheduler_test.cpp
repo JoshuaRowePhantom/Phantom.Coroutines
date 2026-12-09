@@ -4,6 +4,7 @@
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
 import Phantom.Coroutines.async_scope;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.scheduler;
 import Phantom.Coroutines.static_thread_pool;
 import Phantom.Coroutines.sync_wait;
@@ -11,6 +12,7 @@ import Phantom.Coroutines.task;
 import Phantom.Coroutines.thread_pool_scheduler;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include "Phantom.Coroutines/async_scope.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/scheduler.h"
 #include "Phantom.Coroutines/static_thread_pool.h"
 #include "Phantom.Coroutines/sync_wait.h"
@@ -22,6 +24,25 @@ import Phantom.Coroutines.thread_pool_scheduler;
 
 using namespace Phantom::Coroutines;
 using namespace Phantom::Coroutines::detail;
+
+static_assert(
+    default_thread_pool_scheduler_policy == thread_pool_scheduler_policy
+    {
+        .continuation_type = default_continuation_type{},
+    }
+);
+
+static_assert(
+    default_thread_pool_scheduler_policy + thread_pool_scheduler_policy{} == default_thread_pool_scheduler_policy
+);
+
+static_assert(
+    thread_pool_scheduler<>::policy == default_thread_pool_scheduler_policy
+);
+
+static_assert(
+    thread_pool_scheduler<thread_pool_scheduler_policy{}>::policy == default_thread_pool_scheduler_policy
+);
 
 static_assert(is_scheduler<thread_pool_scheduler<>>);
 

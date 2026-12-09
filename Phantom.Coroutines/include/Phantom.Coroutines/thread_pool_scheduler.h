@@ -28,28 +28,54 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
-{
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    is_continuation Continuation
+    typename Continuation = Policies::unspecified
 >
-class basic_thread_pool_scheduler;
+struct thread_pool_scheduler_policy : Policies::policy
+{
+    Continuation continuation_type;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::thread_pool_scheduler_policy
+        {
+            .continuation_type = continuation_type + other.continuation_type,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const thread_pool_scheduler_policy& lhs,
+        const thread_pool_scheduler_policy& rhs
+        ) = default;
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Policy
-> concept is_thread_pool_scheduler_policy
-=
-is_continuation_type_policy<Policy>;
+> concept is_thread_pool_scheduler_policy =
+is_continuation_type_policy<decltype(Policy::continuation_type)>;
 
 PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_thread_pool_scheduler_policy auto default_thread_pool_scheduler_policy = thread_pool_scheduler_policy
+{
+    .continuation_type = default_continuation_type{},
+};
+
+namespace detail
+{
+
 template<
-    is_thread_pool_scheduler_policy ... Policy
-> using thread_pool_scheduler = basic_thread_pool_scheduler<
-    select_continuation_type<Policy..., default_continuation_type>
->;
+    auto Policy
+>
+struct thread_pool_scheduler_types
+{
+    static constexpr is_thread_pool_scheduler_policy auto policy = default_thread_pool_scheduler_policy + Policy;
+    using continuation_type = Policies::policy_type_t<policy.continuation_type>;
+};
 
 // The basic_thread_pool_scheduler implements the algorithms in ThreadPool.tla
 // and ThreadPool_Wakeup.tla.
@@ -920,6 +946,17 @@ public:
 }
 
 PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::thread_pool_scheduler;
+template<
+    auto Policy = Policies::unspecified{}
+>
+class thread_pool_scheduler
+    :
+    private detail::thread_pool_scheduler_types<Policy>,
+    public detail::basic_thread_pool_scheduler<typename detail::thread_pool_scheduler_types<Policy>::continuation_type>
+{
+public:
+    using detail::thread_pool_scheduler_types<Policy>::policy;
+    using typename detail::thread_pool_scheduler_types<Policy>::continuation_type;
+};
 }
 #endif
