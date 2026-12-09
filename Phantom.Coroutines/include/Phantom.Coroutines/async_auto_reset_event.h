@@ -35,7 +35,7 @@ struct async_auto_reset_event_policy : Policies::policy
         Policies::is_specified auto other
         ) const
     {
-        return async_auto_reset_event_policy
+        return Coroutines::async_auto_reset_event_policy
         {
             .cancellation = cancellation + other.cancellation,
             .awaiter_cardinality = awaiter_cardinality + other.awaiter_cardinality,

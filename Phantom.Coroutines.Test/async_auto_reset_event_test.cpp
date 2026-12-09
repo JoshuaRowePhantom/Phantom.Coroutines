@@ -5,6 +5,7 @@ import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
 import Phantom.Coroutines.async_auto_reset_event;
 import Phantom.Coroutines.async_scope;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.static_thread_pool;
 import Phantom.Coroutines.suspend_result;
 import Phantom.Coroutines.sync_wait;
@@ -13,6 +14,7 @@ import Phantom.Coroutines.type_traits;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include "Phantom.Coroutines/async_auto_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/static_thread_pool.h"
 #include "Phantom.Coroutines/suspend_result.h"
 #include "Phantom.Coroutines/sync_wait.h"
@@ -22,6 +24,20 @@ import Phantom.Coroutines.type_traits;
 
 namespace Phantom::Coroutines
 {
+static_assert(
+    default_async_auto_reset_event_policy == async_auto_reset_event_policy
+    {
+        .cancellation = await_is_not_cancellable{},
+        .awaiter_cardinality = multiple_awaiters{},
+        .continuation_type = default_continuation_type{},
+        .await_result_on_destruction = noop_on_destroy{},
+    }
+);
+
+static_assert(
+    default_async_auto_reset_event_policy + async_auto_reset_event_policy{} == default_async_auto_reset_event_policy
+);
+
 static_assert(is_awaitable<async_auto_reset_event<>>);
 static_assert(is_awaitable<async_auto_reset_event<>&>);
 
