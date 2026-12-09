@@ -93,7 +93,7 @@ using policy_type_t = typename decltype(PolicyType)::type;
 PHANTOM_COROUTINES_MODULE_EXPORT
 struct unspecified {};
 
-// USed to disambiguate operator+ overloads.
+// Used to disambiguate operator+ overloads.
 // Policies should use the syntax:
 // 
 //  constexpr auto operator+(
@@ -102,7 +102,18 @@ struct unspecified {};
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename T
-> concept is_specified = !std::same_as<unspecified, std::remove_cvref_t<T>>;
+> concept is_unspecified = std::same_as<unspecified, std::remove_cvref_t<T>>;
+
+// Used to disambiguate operator+ overloads.
+// Policies should use the syntax:
+// 
+//  constexpr auto operator+(
+//      Policies::is_specified auto other
+//  ) const
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename T
+> concept is_specified = !is_unspecified<T>;
 
 // Given two policy values, choose either the left
 // value or the right value. If the right value is
@@ -114,9 +125,7 @@ constexpr auto Combine(
     const auto& right
 )
 {
-    using right_type = std::remove_cvref_t<decltype(right)>;
-    
-    if constexpr (std::same_as<unspecified, right_type>)
+    if constexpr (is_unspecified<decltype(right)>)
     {
         return left;
     }
@@ -161,7 +170,7 @@ struct policy
         const Left&,
         const Right&
         )
-        requires !std::same_as<Left, Right>
+        requires (!std::same_as<Left, Right>)
     {
         return false;
     }
@@ -174,7 +183,7 @@ struct policy
         const Left&,
         const Right&
         )
-        requires !std::same_as<Left, Right>
+        requires (!std::same_as<Left, Right>)
     {
         return true;
     }
@@ -206,6 +215,10 @@ struct policy
         std::derived_from<policy> Left,
         std::derived_from<policy> Right
     >
+        requires (!requires (Left left, Right right)
+    {
+        left.operator+(right);
+    })
     friend constexpr auto operator+(
         const Left&,
         const Right& right

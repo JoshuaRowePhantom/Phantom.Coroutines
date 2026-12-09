@@ -28,12 +28,11 @@ struct async_manual_reset_event_policy : Policies::policy
     Continuation continuation_type;
     AwaitResultOnDestruction await_result_on_destruction;
 
-
     constexpr auto operator+(
         Policies::is_specified auto other
         ) const
     {
-        return async_manual_reset_event_policy
+        return Coroutines::async_manual_reset_event_policy
         {
             .cancellation = cancellation + other.cancellation,
             .awaiter_cardinality = awaiter_cardinality + other.awaiter_cardinality,
@@ -47,7 +46,6 @@ struct async_manual_reset_event_policy : Policies::policy
         const async_manual_reset_event_policy& rhs
         ) = default;
 };
-
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<typename Policy>

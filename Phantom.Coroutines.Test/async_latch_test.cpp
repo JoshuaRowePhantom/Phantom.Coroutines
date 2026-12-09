@@ -71,7 +71,7 @@ static_assert(
 );
 
 static_assert(
-    default_async_latch_policy + async_latch_policy{ } == default_async_latch_policy
+    default_async_latch_policy + async_latch_policy{} == default_async_latch_policy
     );
 
 } // namespace Phantom::Coroutines

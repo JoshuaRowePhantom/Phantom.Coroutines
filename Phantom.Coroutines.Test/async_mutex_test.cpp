@@ -180,7 +180,7 @@ TEST(async_mutex_test, lock_acquires_in_order)
 
 ASYNC_TEST(async_mutex_test, noop_on_destroy_destructor_does_nothing)
 {
-    std::optional<async_mutex<noop_on_destroy>> mutex{std::in_place};
+    std::optional<async_mutex<async_mutex_policy{ .await_result_on_destruction  = noop_on_destroy{} }>> mutex{std::in_place};
     co_await mutex->lock_async();
 
     auto future = as_future([&]() -> task<>
@@ -199,7 +199,8 @@ ASYNC_TEST(async_mutex_test, throw_on_destroy_destructor_causes_awaiters_to_get_
 ASYNC_TEST(async_mutex_test, DISABLED_throw_on_destroy_destructor_causes_awaiters_to_get_exception)
 #endif
 {
-    std::optional<async_mutex<throw_on_destroy>> mutex{ std::in_place };
+    std::optional<async_mutex<async_mutex_policy { .await_result_on_destruction = throw_on_destroy{} }>> mutex{ std::in_place };
+    EXPECT_EQ(true, mutex->policy.await_result_on_destruction == throw_on_destroy{});
     co_await mutex->lock_async();
 
     auto future = as_future([&]() -> task<>
@@ -215,7 +216,8 @@ ASYNC_TEST(async_mutex_test, DISABLED_throw_on_destroy_destructor_causes_awaiter
 
 ASYNC_TEST(async_mutex_test, throw_on_destroy_destructor_no_awaiters_works_fine)
 {
-    std::optional<async_mutex<throw_on_destroy>> mutex{ std::in_place };
+    std::optional<async_mutex< async_mutex_policy{ .await_result_on_destruction = throw_on_destroy{} }>> mutex{ std::in_place };
+    EXPECT_EQ(true, mutex->policy.await_result_on_destruction == throw_on_destroy{});
     co_await mutex->lock_async();
     mutex.reset();
 

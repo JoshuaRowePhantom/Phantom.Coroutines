@@ -14,6 +14,11 @@ namespace Phantom::Coroutines
 {
 
 PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_async_latch_policy =
+Policies::is_policy_type<decltype(Policy::event_type)>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Event = Policies::unspecified
 >
@@ -25,7 +30,7 @@ struct async_latch_policy : Policies::policy
         Policies::is_specified auto other
         ) const
     {
-        return async_latch_policy
+        return Coroutines::async_latch_policy
         {
             .event_type = Combine(event_type, other.event_type),
         };
