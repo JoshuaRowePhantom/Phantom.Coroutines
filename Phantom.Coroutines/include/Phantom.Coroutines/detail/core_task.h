@@ -30,7 +30,8 @@ PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Result,
     is_continuation Continuation,
-    template<typename> typename PromiseBase
+    template<typename> typename PromiseBase,
+    auto Policy = Policies::unspecified{}
 > class core_task_promise;
 
 PHANTOM_COROUTINES_MODULE_EXPORT
@@ -282,7 +283,8 @@ PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Result,
     is_continuation Continuation,
-    template<typename> typename PromiseBase
+    template<typename> typename PromiseBase,
+    auto Policy
 > class core_task_promise
     :
     public extensible_promise,
@@ -308,6 +310,7 @@ protected:
     }
 
 public:
+    static constexpr auto policy = Policy;
     using result_type = Result;
     using continuation_type = Continuation;
     using task_type = core_task<core_task_promise>;
@@ -395,6 +398,7 @@ public:
     using core_task::construct_from_base::construct_from_base;
     using single_owner_promise_handle = core_task::construct_from_base;
     using promise_type = Promise;
+    static constexpr auto policy = Promise::policy;
     static constexpr bool is_reusable = promise_type::is_reusable;
 
     auto when_ready(

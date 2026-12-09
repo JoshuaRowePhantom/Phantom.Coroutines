@@ -9,6 +9,7 @@ import Phantom.Coroutines.Test.lifetime_tracker;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_scope;
 import Phantom.Coroutines.coroutine;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.shared_task;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
@@ -16,6 +17,7 @@ import Phantom.Coroutines.type_traits;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include "Phantom.Coroutines/detail/coroutine.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"
 #include "Phantom.Coroutines/shared_task.h"
@@ -28,6 +30,29 @@ import Phantom.Coroutines.Test.lifetime_tracker;
 
 namespace Phantom::Coroutines
 {
+
+static_assert(default_shared_task_policy == shared_task_policy
+{
+    .continuation_type = default_continuation_type{},
+});
+static_assert(default_shared_task_policy + shared_task_policy{} == default_shared_task_policy);
+static_assert(shared_task<>::policy == default_shared_task_policy);
+static_assert(shared_task<void, shared_task_policy{}>::policy == default_shared_task_policy);
+static_assert(shared_task_promise<void>::policy == default_shared_task_policy);
+static_assert(shared_task_promise<void, shared_task_policy{}>::policy == default_shared_task_policy);
+static_assert(std::same_as<shared_task_promise<void>::continuation_type, coroutine_handle<>>);
+constexpr auto typed_shared_task_policy = shared_task_policy
+{
+    .continuation_type = continuation_type<coroutine_handle<task_promise<void>>>{},
+};
+static_assert(shared_task<void, typed_shared_task_policy>::policy == default_shared_task_policy + typed_shared_task_policy);
+static_assert(std::same_as<shared_task_promise<void, typed_shared_task_policy>::continuation_type,
+    coroutine_handle<task_promise<void>>>);
+static_assert(default_shared_task_policy + typed_shared_task_policy + shared_task_policy{} ==
+    default_shared_task_policy + typed_shared_task_policy);
+static_assert(default_shared_task_policy + typed_shared_task_policy + default_shared_task_policy ==
+    default_shared_task_policy);
+static_assert(!is_shared_task_policy<shared_task_policy<>>);
 
 static_assert(detail::is_awaiter<shared_task_awaiter<shared_task_promise<void>>>);
 static_assert(detail::is_awaiter<shared_task_awaiter<shared_task_promise<int>>>);

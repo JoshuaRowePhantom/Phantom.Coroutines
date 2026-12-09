@@ -12,6 +12,7 @@ import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_scope;
 import Phantom.Coroutines.coroutine;
 import Phantom.Coroutines.extensible_promise;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.type_traits;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
@@ -22,6 +23,7 @@ import Phantom.Coroutines.Test.pmr_task;
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"
 #include "Phantom.Coroutines/extensible_promise.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/sync_wait.h"
 #include "Phantom.Coroutines/task.h"
 #include "Phantom.Coroutines/type_traits.h"
@@ -31,6 +33,42 @@ import Phantom.Coroutines.Test.pmr_task;
 
 using namespace Phantom::Coroutines;
 using namespace Phantom::Coroutines::detail;
+
+static_assert(default_task_policy == task_policy
+{
+    .cancellation = await_is_not_cancellable{},
+    .continuation_type = default_continuation_type{},
+    .awaiter_cardinality = single_awaiter{},
+    .await_result_on_destruction = noop_on_destroy{},
+});
+static_assert(default_task_policy + task_policy{} == default_task_policy);
+static_assert(task<>::policy == default_task_policy);
+static_assert(task<void, task_policy{}>::policy == default_task_policy);
+static_assert(task_promise<void>::policy == default_task_policy);
+static_assert(task_promise<void, task_policy{}>::policy == default_task_policy);
+static_assert(std::same_as<task_promise<void>::continuation_type, coroutine_handle<>>);
+constexpr auto typed_task_policy = task_policy
+{
+    .continuation_type = continuation_type<coroutine_handle<task_promise<void>>>{},
+};
+static_assert(task<void, typed_task_policy>::policy == default_task_policy + typed_task_policy);
+static_assert(std::same_as<task_promise<void, typed_task_policy>::continuation_type,
+    coroutine_handle<task_promise<void>>>);
+static_assert(default_task_policy + typed_task_policy + task_policy{} == default_task_policy + typed_task_policy);
+static_assert(default_task_policy + typed_task_policy + default_task_policy == default_task_policy);
+static_assert(!is_task_policy<task_policy<>>);
+static_assert(!is_task_policy<decltype(default_task_policy + task_policy
+{
+    .cancellation = await_is_cancellable{},
+})>);
+static_assert(!is_task_policy<decltype(default_task_policy + task_policy
+{
+    .awaiter_cardinality = multiple_awaiters{},
+})>);
+static_assert(!is_task_policy<decltype(default_task_policy + task_policy
+{
+    .await_result_on_destruction = throw_on_destroy{},
+})>);
 
 static_assert(!std::is_copy_constructible_v<task<>>);
 static_assert(!std::is_copy_assignable_v<task<>>);

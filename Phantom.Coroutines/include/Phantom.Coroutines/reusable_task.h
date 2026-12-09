@@ -12,31 +12,74 @@
 static_assert(PHANTOM_COROUTINES_IS_CONFIGURED);
 PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
-namespace Phantom::Coroutines::detail
+namespace Phantom::Coroutines
 {
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    typename Policy
-> concept is_reusable_task_policy =
-is_continuation_type_policy<Policy>
-|| is_concrete_policy<Policy, single_awaiter>
-|| is_concrete_policy<Policy, noop_on_destroy>
-|| is_concrete_policy<Policy, await_is_not_cancellable>;
+    typename Cancellation = Policies::unspecified,
+    typename Continuation = Policies::unspecified,
+    typename AwaiterCardinality = Policies::unspecified,
+    typename AwaitResultOnDestruction = Policies::unspecified
+>
+struct reusable_task_policy : Policies::policy
+{
+    Cancellation cancellation;
+    Continuation continuation_type;
+    AwaiterCardinality awaiter_cardinality;
+    AwaitResultOnDestruction await_result_on_destruction;
+
+    constexpr auto operator+(Policies::is_specified auto other) const
+    {
+        return Coroutines::reusable_task_policy
+        {
+            .cancellation = cancellation + other.cancellation,
+            .continuation_type = continuation_type + other.continuation_type,
+            .awaiter_cardinality = awaiter_cardinality + other.awaiter_cardinality,
+            .await_result_on_destruction = await_result_on_destruction + other.await_result_on_destruction,
+        };
+    }
+
+    friend constexpr bool operator==(const reusable_task_policy&, const reusable_task_policy&) = default;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_reusable_task_policy =
+is_concrete_policy<decltype(Policy::cancellation), await_is_not_cancellable>
+&& is_continuation_type_policy<decltype(Policy::continuation_type)>
+&& is_concrete_policy<decltype(Policy::awaiter_cardinality), single_awaiter>
+&& is_concrete_policy<decltype(Policy::await_result_on_destruction), noop_on_destroy>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_reusable_task_policy auto default_reusable_task_policy = reusable_task_policy
+{
+    .cancellation = await_is_not_cancellable{},
+    .continuation_type = default_continuation_type{},
+    .awaiter_cardinality = single_awaiter{},
+    .await_result_on_destruction = noop_on_destroy{},
+};
+
+namespace detail
+{
+
+template<auto Policy>
+struct reusable_task_types
+{
+    static constexpr is_reusable_task_policy auto policy = default_reusable_task_policy + Policy;
+    using continuation_type = Policies::policy_type_t<policy.continuation_type>;
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Result,
-    is_reusable_task_policy ... Policies
+    auto Policy = Policies::unspecified{}
 >
 using reusable_task_promise = core_task_promise<
     Result,
-    select_continuation_type
-    <
-        Policies...,
-        default_continuation_type
-    >,
-    core_reusable_task_promise_base
+    typename reusable_task_types<Policy>::continuation_type,
+    core_reusable_task_promise_base,
+    reusable_task_types<Policy>::policy
 >;
 
 PHANTOM_COROUTINES_MODULE_EXPORT
@@ -47,8 +90,8 @@ template<
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Result = void,
-    is_reusable_task_policy... Policies
-> using reusable_task = basic_reusable_task<reusable_task_promise<Result, Policies...>>;
+    auto Policy = Policies::unspecified{}
+> using reusable_task = basic_reusable_task<reusable_task_promise<Result, Policy>>;
 
 // Make a reusable_task from a value. The resulting
 // task will already be completed, and can be used and reused
@@ -95,8 +138,6 @@ template<
 
 }
 
-namespace Phantom::Coroutines
-{
 PHANTOM_COROUTINES_MODULE_EXPORT
 using detail::basic_reusable_task;
 PHANTOM_COROUTINES_MODULE_EXPORT

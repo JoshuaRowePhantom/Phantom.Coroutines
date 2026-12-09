@@ -1,5 +1,6 @@
 #include "async_test.h"
 #include <expected>
+#include <tuple>
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
 import Phantom.Coroutines;
 import Phantom.Coroutines.Test.lifetime_tracker;
@@ -9,6 +10,7 @@ import Phantom.Coroutines.early_termination_task;
 import Phantom.Coroutines.error_condition_early_termination;
 import Phantom.Coroutines.expected_early_termination;
 import Phantom.Coroutines.extensible_promise;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.type_traits;
 import Phantom.Coroutines.Test.lifetime_tracker;
@@ -18,6 +20,7 @@ import Phantom.Coroutines.Test.lifetime_tracker;
 #include "Phantom.Coroutines/error_condition_early_termination.h"
 #include "Phantom.Coroutines/expected_early_termination.h"
 #include "Phantom.Coroutines/extensible_promise.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/task.h"
 #include "Phantom.Coroutines/type_traits.h"
 #include "lifetime_tracker.h"
@@ -27,17 +30,78 @@ namespace Phantom::Coroutines
 {
 namespace
 {
+constexpr auto expected_early_termination_policy = early_termination_task_policy
+{
+    .early_termination_types = Policies::policy_type<std::tuple<
+        expected_early_termination_result,
+        expected_early_termination_transformer>>{},
+};
+
 template<
     typename Value = void,
     typename Error = int
 > using expected_early_termination_task =
 early_termination_task<
     std::expected<Value, Error>,
-    expected_early_termination_result,
-    expected_early_termination_transformer
+    expected_early_termination_policy
 >;
 
 }
+
+static_assert(default_early_termination_task_policy<int> == early_termination_task_policy
+{
+    .base_promise_type = base_promise_type<task_promise<int>>{},
+    .early_termination_types = Policies::policy_type<std::tuple<>>{},
+});
+static_assert(default_early_termination_task_policy<int> + early_termination_task_policy{} ==
+    default_early_termination_task_policy<int>);
+static_assert(early_termination_task<int>::policy == default_early_termination_task_policy<int>);
+static_assert(early_termination_task<int, early_termination_task_policy{}>::policy ==
+    default_early_termination_task_policy<int>);
+static_assert(early_termination_promise<int>::policy == default_early_termination_task_policy<int>);
+static_assert(early_termination_promise<int, early_termination_task_policy{}>::policy ==
+    default_early_termination_task_policy<int>);
+static_assert(expected_early_termination_task<>::policy ==
+    default_early_termination_task_policy<std::expected<void, int>> + expected_early_termination_policy);
+static_assert(!is_early_termination_task_policy<early_termination_task_policy<>>);
+static_assert(!is_early_termination_task_policy<decltype(
+    default_early_termination_task_policy<int> + early_termination_task_policy
+    {
+        .early_termination_types = Policies::policy_type<std::tuple<int>>{},
+    })>);
+
+struct custom_early_termination_base_promise : task_promise<std::expected<void, int>>
+{};
+constexpr auto custom_early_termination_policy = expected_early_termination_policy + early_termination_task_policy
+{
+    .base_promise_type = base_promise_type<custom_early_termination_base_promise>{},
+};
+static_assert(std::is_base_of_v<custom_early_termination_base_promise,
+    early_termination_promise<std::expected<void, int>, custom_early_termination_policy>>);
+static_assert(early_termination_task<std::expected<void, int>, custom_early_termination_policy>::policy.base_promise_type ==
+    base_promise_type<custom_early_termination_base_promise>{});
+
+class non_structural_early_termination_transformer : public early_termination_transformer
+{
+    int m_state = 0;
+public:
+    void await_transform(long);
+};
+constexpr auto multiple_transformers_policy = early_termination_task_policy
+{
+    .early_termination_types = Policies::policy_type<std::tuple<
+        expected_early_termination_result,
+        expected_early_termination_transformer,
+        non_structural_early_termination_transformer>>{},
+};
+using multiple_transformers_promise =
+    early_termination_promise<std::expected<void, int>, multiple_transformers_policy>;
+static_assert(std::is_base_of_v<expected_early_termination_transformer, multiple_transformers_promise>);
+static_assert(std::is_base_of_v<non_structural_early_termination_transformer, multiple_transformers_promise>);
+static_assert(default_early_termination_task_policy<int> + multiple_transformers_policy + early_termination_task_policy{} ==
+    default_early_termination_task_policy<int> + multiple_transformers_policy);
+static_assert(default_early_termination_task_policy<int> + multiple_transformers_policy +
+    default_early_termination_task_policy<int> == default_early_termination_task_policy<int>);
 
 static_assert(is_early_termination_policy<expected_early_termination_result>);
 static_assert(is_early_termination_policy<expected_early_termination_transformer>);
@@ -80,7 +144,11 @@ static_assert(assert_is_type<
                 >,
                 std::tuple<
                     expected_early_termination_transformer
-                >
+                >,
+                std::tuple<
+                    expected_early_termination_result
+                >,
+                default_early_termination_task_policy<std::expected<void, int>> + expected_early_termination_policy
             >
         >
     >::value);

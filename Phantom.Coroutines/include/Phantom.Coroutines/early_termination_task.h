@@ -11,6 +11,7 @@
 #include <type_traits>
 #include <variant>
 #include "task.h"
+#include "policies.h"
 #include "await_all_await_transform.h"
 #include "awaiter_wrapper.h"
 #include "final_suspend_transfer.h"
@@ -614,6 +615,7 @@ public single_owner_promise_handle<Promise>
 {
 public:
     using basic_early_termination_task::single_owner_promise_handle::single_owner_promise_handle;
+    static constexpr auto policy = Promise::policy;
 
     void operator co_await(
         this std::movable auto&& self
@@ -779,7 +781,8 @@ template<
         typename filter_tuple_types<
             early_termination_result_selector,
             PoliciesTuple
-        >::tuple_type
+        >::tuple_type,
+    auto Policy = Policies::unspecified{}
 >
 class early_termination_promise_inheritor;
 
@@ -787,18 +790,21 @@ template<
     typename Promise,
     typename ... Policies,
     typename ... Transformers,
-    typename ... Results
+    typename ... Results,
+    auto Policy
 >
 class early_termination_promise_inheritor<
     Promise,
     std::tuple<Policies...>,
     std::tuple<Transformers...>,
-    std::tuple<Results...>
+    std::tuple<Results...>,
+    Policy
 > :
     public Policies...,
     public Promise
 {
 public:
+    static constexpr auto policy = Policy;
     using Transformers::await_transform...;
     using Results::get_success_value...;
     using Results::is_error_value...;
@@ -808,37 +814,83 @@ public:
     using Promise::await_transform;
 };
 
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename ... Policies
-> using early_termination_promise = 
-    early_termination_promise_inheritor<
-        basic_early_termination_promise
-        <
-            select_base_promise_type<Policies...>
-        >,
-        typename filter_types<
-            early_termination_policy_selector,
-            Policies...
-        >::tuple_type
-    >;
+}
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    typename ErrorResult,
-    typename ... Policies
-> using early_termination_task =
-    basic_early_termination_task
-    <
-        early_termination_promise
-        <
-            Policies...,
-            base_promise_type
-            <
-                task_promise<ErrorResult>
-            >
-        >
-    >;
+    typename BasePromise = Policies::unspecified,
+    typename EarlyTerminationTypes = Policies::unspecified
+>
+struct early_termination_task_policy : Policies::policy
+{
+    BasePromise base_promise_type;
+    // A tuple of result handlers and transformers, represented as type metadata.
+    EarlyTerminationTypes early_termination_types;
+
+    constexpr auto operator+(Policies::is_specified auto other) const
+    {
+        return Coroutines::early_termination_task_policy
+        {
+            .base_promise_type = base_promise_type + other.base_promise_type,
+            .early_termination_types = early_termination_types + other.early_termination_types,
+        };
+    }
+
+    friend constexpr bool operator==(const early_termination_task_policy&, const early_termination_task_policy&) = default;
+};
+
+namespace detail
+{
+template<typename Tuple>
+constexpr bool is_early_termination_types = false;
+
+template<typename... Types>
+constexpr bool is_early_termination_types<std::tuple<Types...>> =
+    (is_early_termination_policy<Types> && ...);
+}
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_early_termination_task_policy =
+is_base_promise_type_policy<decltype(Policy::base_promise_type)>
+&& Policies::is_policy_type<decltype(Policy::early_termination_types)>
+&& detail::is_early_termination_types<typename decltype(Policy::early_termination_types)::type>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename ErrorResult>
+constexpr is_early_termination_task_policy auto default_early_termination_task_policy = early_termination_task_policy
+{
+    .base_promise_type = base_promise_type<task_promise<ErrorResult>>{},
+    .early_termination_types = Policies::policy_type<std::tuple<>>{},
+};
+
+namespace detail
+{
+template<typename ErrorResult, auto Policy>
+struct early_termination_task_types
+{
+    static constexpr is_early_termination_task_policy auto policy =
+        default_early_termination_task_policy<ErrorResult> + Policy;
+    using base_promise_type = Policies::policy_type_t<policy.base_promise_type>;
+    using early_termination_types = Policies::policy_type_t<policy.early_termination_types>;
+    using transformer_types = typename filter_tuple_types<
+        early_termination_transformer_selector, early_termination_types>::tuple_type;
+    using result_types = typename filter_tuple_types<
+        early_termination_result_selector, early_termination_types>::tuple_type;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename ErrorResult, auto Policy = Policies::unspecified{}>
+using early_termination_promise = early_termination_promise_inheritor<
+    basic_early_termination_promise<typename early_termination_task_types<ErrorResult, Policy>::base_promise_type>,
+    typename early_termination_task_types<ErrorResult, Policy>::early_termination_types,
+    typename early_termination_task_types<ErrorResult, Policy>::transformer_types,
+    typename early_termination_task_types<ErrorResult, Policy>::result_types,
+    early_termination_task_types<ErrorResult, Policy>::policy>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename ErrorResult, auto Policy = Policies::unspecified{}>
+using early_termination_task = basic_early_termination_task<early_termination_promise<ErrorResult, Policy>>;
 }
 
 PHANTOM_COROUTINES_MODULE_EXPORT

@@ -4,6 +4,7 @@ module;
 #include <exception>
 #include <optional>
 #include <tuple>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include "Phantom.Coroutines/detail/config_macros.h"
@@ -17,4 +18,3 @@ import Phantom.Coroutines.policies;
 import Phantom.Coroutines.type_traits;
 import Phantom.Coroutines.variant_result_storage;
 #include "Phantom.Coroutines/shared_task.h"
-

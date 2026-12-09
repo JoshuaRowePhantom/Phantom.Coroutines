@@ -14,6 +14,7 @@
 #include <exception>
 #include <optional>
 #include <tuple>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include "detail/atomic_state.h"
@@ -40,33 +41,65 @@ template<
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Result,
-    is_continuation Continuation
+    is_continuation Continuation,
+    auto Policy = Policies::unspecified{}
 > class basic_shared_task_promise;
 
 PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename Policy
-> concept is_shared_task_promise_policy =
-is_continuation_type_policy<Policy>;
+template<typename Continuation = Policies::unspecified>
+struct shared_task_policy : Policies::policy
+{
+    Continuation continuation_type;
+
+    constexpr auto operator+(Policies::is_specified auto other) const
+    {
+        return Coroutines::shared_task_policy
+        {
+            .continuation_type = continuation_type + other.continuation_type,
+        };
+    }
+
+    friend constexpr bool operator==(const shared_task_policy&, const shared_task_policy&) = default;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_shared_task_policy =
+is_continuation_type_policy<decltype(Policy::continuation_type)>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_shared_task_policy auto default_shared_task_policy = shared_task_policy
+{
+    .continuation_type = default_continuation_type{},
+};
+
+namespace detail
+{
+template<auto Policy>
+struct shared_task_types
+{
+    static constexpr is_shared_task_policy auto policy = default_shared_task_policy + Policy;
+    using continuation_type = Policies::policy_type_t<policy.continuation_type>;
+};
+}
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Result,
-    is_shared_task_promise_policy ... Policies
+    auto Policy = Policies::unspecified{}
 >
 using shared_task_promise = basic_shared_task_promise<
     Result,
-    select_continuation_type<
-        Policies...,
-        continuation_type<coroutine_handle<>>>
+    typename detail::shared_task_types<Policy>::continuation_type,
+    detail::shared_task_types<Policy>::policy
 >;
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Result = void,
-    is_shared_task_promise_policy ... Policies
+    auto Policy = Policies::unspecified{}
 >
-using shared_task = basic_shared_task<shared_task_promise<Result, Policies...>>;
+using shared_task = basic_shared_task<shared_task_promise<Result, Policy>>;
 
 struct shared_task_states
 {
@@ -97,7 +130,8 @@ template<
 
     template<
         typename Result,
-        is_continuation Continuation
+        is_continuation Continuation,
+        auto Policy
     > friend class basic_shared_task_promise;
 
 protected:
@@ -125,6 +159,7 @@ protected:
 
 public:
     typedef Promise promise_type;
+    static constexpr auto policy = Promise::policy;
 
     basic_shared_task()
         : basic_shared_task::extensible_promise_handle(nullptr)
@@ -217,7 +252,8 @@ template<
 {
     template<
         typename Result,
-        is_continuation Continuation
+        is_continuation Continuation,
+        auto Policy
     > friend class basic_shared_task_promise;
 
     template<
@@ -339,7 +375,8 @@ template<
 
 template<
     typename Result,
-    is_continuation Continuation
+    is_continuation Continuation,
+    auto Policy
 > class basic_shared_task_promise
     :
     public extensible_promise,
@@ -356,6 +393,7 @@ template<
     > friend struct shared_task_promise_final_suspend_awaiter;
     
 public:
+    static constexpr auto policy = Policy;
     typedef Continuation continuation_type;
 
 private:
@@ -502,7 +540,7 @@ public:
         this auto& self
     ) noexcept
     {
-        return shared_task<Result>{ self.handle() };
+        return basic_shared_task<std::remove_cvref_t<decltype(self)>>{ self.handle() };
     }
 
     auto initial_suspend(
