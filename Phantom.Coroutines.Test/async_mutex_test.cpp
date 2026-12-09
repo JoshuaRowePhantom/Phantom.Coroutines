@@ -25,6 +25,29 @@ namespace Phantom::Coroutines
 
 using namespace std::chrono_literals;
 
+static_assert(
+    default_async_mutex_policy == async_mutex_policy
+    {
+        .cancellation = await_is_not_cancellable{},
+        .awaiter_cardinality = multiple_awaiters{},
+        .continuation_type = default_continuation_type{},
+        .await_result_on_destruction = noop_on_destroy{},
+        .ordering = fifo_ordering{},
+    }
+);
+
+static_assert(
+    default_async_mutex_policy + async_mutex_policy{} == default_async_mutex_policy
+);
+
+static_assert(
+    async_mutex<>::policy == default_async_mutex_policy
+);
+
+static_assert(
+    async_mutex<async_mutex_policy{}>::policy == default_async_mutex_policy
+);
+
 TEST(async_mutex_test, try_lock_returns_true_for_unlocked_mutex)
 {
     async_mutex<> mutex;
