@@ -9,6 +9,7 @@
 #include "detail/config_macros.h"
 #include "awaiter_wrapper.h"
 #include "extensible_promise.h"
+#include "policies.h"
 #include "task.h"
 #include "type_traits.h"
 #endif
@@ -18,14 +19,54 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
-{
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    typename T
-> concept is_async_generator_policy =
-is_base_promise_type_policy<T>;
+    typename BasePromise = Policies::unspecified
+>
+struct async_generator_policy : Policies::policy
+{
+    BasePromise base_promise_type;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::async_generator_policy
+        {
+            .base_promise_type = base_promise_type + other.base_promise_type,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_generator_policy& lhs,
+        const async_generator_policy& rhs
+        ) = default;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_async_generator_policy =
+is_base_promise_type_policy<decltype(Policy::base_promise_type)>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_async_generator_policy auto default_async_generator_policy = async_generator_policy
+{
+    .base_promise_type = base_promise_type<task_promise<void>>{},
+};
+
+namespace detail
+{
+
+template<
+    auto Policy
+>
+class async_generator_types
+{
+public:
+    static constexpr is_async_generator_policy auto policy = default_async_generator_policy + Policy;
+    using base_promise_type = Policies::policy_type_t<policy.base_promise_type>;
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
@@ -396,37 +437,39 @@ public:
 
 template<
     typename Result,
-    typename ... Policies
+    auto Policy
 > using async_generator_promise = basic_async_generator_promise<
     Result,
-    select_base_promise_type<Policies..., base_promise_type<task_promise<void>>>
->;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename Result,
-    typename ... Policies
-> using async_generator = basic_async_generator<
-    basic_task<
-        async_generator_promise<
-            Result,
-            Policies...
-        >
-    >,
-    async_generator_promise<
-        Result,
-        Policies...
-    >
+    typename async_generator_types<Policy>::base_promise_type
 >;
 
 }
 
 PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename Result,
+    auto Policy = Policies::unspecified{}
+> class async_generator
+    :
+    private detail::async_generator_types<Policy>,
+    public detail::basic_async_generator<
+        basic_task<detail::async_generator_promise<Result, Policy>>,
+        detail::async_generator_promise<Result, Policy>
+    >
+{
+    using base_type = detail::basic_async_generator<
+        basic_task<detail::async_generator_promise<Result, Policy>>,
+        detail::async_generator_promise<Result, Policy>
+    >;
+
+public:
+    using detail::async_generator_types<Policy>::policy;
+    using base_type::base_type;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
 using detail::basic_async_generator;
 PHANTOM_COROUTINES_MODULE_EXPORT
 using detail::basic_async_generator_promise;
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::async_generator;
-
 }
 #endif
