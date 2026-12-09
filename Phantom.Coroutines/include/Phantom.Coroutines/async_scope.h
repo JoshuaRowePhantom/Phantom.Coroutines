@@ -21,56 +21,78 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
-{
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    is_await_cancellation_policy AwaitCancellationPolicy,
-    is_continuation Continuation,
-    is_awaiter_cardinality_policy AwaiterCardinalityPolicy,
-    is_await_result_on_destruction_policy AwaitResultOnDestructionPolicy,
-    is_use_after_join_policy AwaitAfterJoinPolicy
+    typename Cancellation = Policies::unspecified,
+    typename Continuation = Policies::unspecified,
+    typename Cardinality = Policies::unspecified,
+    typename AwaitResultOnDestruction = Policies::unspecified,
+    typename UseAfterJoin = Policies::unspecified
 >
-class basic_async_scope;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename T
-> concept is_async_scope_policy =
-is_concrete_policy<T, await_is_not_cancellable>
-|| is_concrete_policy<T, noop_on_destroy>
-|| is_concrete_policy<T, fail_on_destroy_with_awaiters>
-|| is_concrete_policy<T, single_awaiter>
-|| is_continuation_type_policy<T>
-|| is_concrete_policy<T, fail_on_use_after_join>
-;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    is_async_scope_policy ... Policy
-> using async_scope = basic_async_scope<
-    select_await_cancellation_policy<Policy..., await_is_not_cancellable>,
-    select_continuation_type<Policy..., default_continuation_type>,
-    select_awaiter_cardinality_policy<Policy..., single_awaiter>,
-    select_await_result_on_destruction_policy<Policy..., fail_on_destroy_with_awaiters>,
-    select_use_after_join_policy<Policy..., fail_on_use_after_join>
->;
-
-template<
-    is_await_cancellation_policy AwaitCancellationPolicy,
-    is_continuation Continuation,
-    is_awaiter_cardinality_policy AwaiterCardinalityPolicy,
-    is_await_result_on_destruction_policy AwaitResultOnDestructionPolicy,
-    is_use_after_join_policy AwaitAfterJoinPolicy
->
-class basic_async_scope
+struct async_scope_policy : Policies::policy
 {
-    // Assert we're using implemented behaviors for now.
-    static_assert(std::same_as<single_awaiter, AwaiterCardinalityPolicy>);
+    Cancellation cancellation;
+    Continuation continuation_type;
+    Cardinality awaiter_cardinality;
+    AwaitResultOnDestruction await_result_on_destruction;
+    UseAfterJoin use_after_join;
 
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::async_scope_policy
+        {
+            .cancellation = cancellation + other.cancellation,
+            .continuation_type = continuation_type + other.continuation_type,
+            .awaiter_cardinality = awaiter_cardinality + other.awaiter_cardinality,
+            .await_result_on_destruction = await_result_on_destruction + other.await_result_on_destruction,
+            .use_after_join = use_after_join + other.use_after_join,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_scope_policy& lhs,
+        const async_scope_policy& rhs
+        ) = default;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_async_scope_policy =
+is_concrete_policy<decltype(Policy::cancellation), await_is_not_cancellable>
+&& is_continuation_type_policy<decltype(Policy::continuation_type)>
+&& is_concrete_policy<decltype(Policy::awaiter_cardinality), single_awaiter>
+&& (
+    is_concrete_policy<decltype(Policy::await_result_on_destruction), noop_on_destroy>
+    || is_concrete_policy<decltype(Policy::await_result_on_destruction), fail_on_destroy_with_awaiters>
+)
+&& is_concrete_policy<decltype(Policy::use_after_join), fail_on_use_after_join>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_async_scope_policy auto default_async_scope_policy = async_scope_policy
+{
+    .cancellation = await_is_not_cancellable{},
+    .continuation_type = default_continuation_type{},
+    .awaiter_cardinality = single_awaiter{},
+    .await_result_on_destruction = fail_on_destroy_with_awaiters{},
+    .use_after_join = fail_on_use_after_join{},
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    auto Policy = Policies::unspecified{}
+>
+class async_scope : Policies::policy_consumer
+{
+public:
+    static constexpr is_async_scope_policy auto policy = default_async_scope_policy + Policy;
+    using continuation_type = Policies::policy_type_t<policy.continuation_type>;
+
+private:
     std::atomic<size_t> m_outstandingTasks = 1;
-    coroutine_handle<> m_continuation;
+    continuation_type m_continuation;
     coroutine_handle<> m_coroutineToDestroy;
 
 #ifndef NDEBUG
@@ -79,12 +101,12 @@ class basic_async_scope
 
     class [[nodiscard]] join_awaiter
     {
-        friend class basic_async_scope;
+        friend class async_scope;
 
-        basic_async_scope& m_asyncScope;
+        async_scope& m_asyncScope;
 
         join_awaiter(
-            basic_async_scope& asyncScope
+            async_scope& asyncScope
         ) :
             m_asyncScope{ asyncScope }
         {}
@@ -96,7 +118,7 @@ class basic_async_scope
         }
 
         bool await_suspend(
-            coroutine_handle<> continuation
+            continuation_type continuation
         ) noexcept
         {
 #ifndef NDEBUG
@@ -131,11 +153,11 @@ class basic_async_scope
 
     class promise
     {
-        basic_async_scope& m_asyncScope;
+        async_scope& m_asyncScope;
 
     public:
         promise(
-            basic_async_scope& asyncScope,
+            async_scope& asyncScope,
             auto& awaiter
         ) :
             m_asyncScope{ asyncScope }
@@ -175,19 +197,26 @@ class basic_async_scope
     // Implemented here instead of promise::final_suspend due to bug in code gen for symmetric transfer.
     struct join_resumer
     {
-        basic_async_scope& m_asyncScope;
+        async_scope& m_asyncScope;
 
         bool await_ready() const noexcept
         {
             return false;
         }
 
-        coroutine_handle<> await_suspend(
+        auto await_suspend(
             coroutine_handle<> coroutineToDestroy
         ) noexcept
         {
             m_asyncScope.m_coroutineToDestroy = coroutineToDestroy;
-            return m_asyncScope.m_continuation;
+            if constexpr (is_coroutine_handle<continuation_type>)
+            {
+                return m_asyncScope.m_continuation;
+            }
+            else
+            {
+                m_asyncScope.m_continuation.resume();
+            }
         }
 
         void await_resume() const noexcept
@@ -219,7 +248,7 @@ public:
             }
             else
             {
-                return remove_rvalue_reference_t<decltype(awaiter)>(std::move(awaiter));
+                return detail::remove_rvalue_reference_t<decltype(awaiter)>(std::move(awaiter));
             }
         });
     }
@@ -247,8 +276,5 @@ public:
     }
 };
 
-}
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::async_scope;
-}
+} // namespace Phantom::Coroutines
 #endif
