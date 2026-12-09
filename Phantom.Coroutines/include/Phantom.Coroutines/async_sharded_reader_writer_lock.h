@@ -19,48 +19,53 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 namespace Phantom::Coroutines
 {
 
-namespace detail
-{
-class basic_async_sharded_reader_writer_lock_continuation;
-}
-
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    is_await_cancellation_policy AwaitCancellationPolicy,
-    is_continuation Continuation,
-    is_sharded Sharded
+    typename Cancellation = Policies::unspecified,
+    typename Continuation = Policies::unspecified,
+    typename AwaitResultOnDestruction = Policies::unspecified
 >
-class basic_async_sharded_reader_writer_lock;
+struct async_sharded_reader_writer_lock_policy : Policies::policy
+{
+    Cancellation cancellation;
+    Continuation continuation_type;
+    AwaitResultOnDestruction await_result_on_destruction;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::async_sharded_reader_writer_lock_policy
+        {
+            .cancellation = cancellation + other.cancellation,
+            .continuation_type = continuation_type + other.continuation_type,
+            .await_result_on_destruction = await_result_on_destruction + other.await_result_on_destruction,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_sharded_reader_writer_lock_policy& lhs,
+        const async_sharded_reader_writer_lock_policy& rhs
+        ) = default;
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename T
-> concept is_basic_async_sharded_reader_writer_lock_policy =
-is_await_cancellation_policy<T>
-|| is_concrete_policy<T, noop_on_destroy>
-|| is_concrete_policy<T, fail_on_destroy_with_awaiters>
-// Cardinality policies aren't useful for reader / writer locks
-// || is_awaiter_cardinality_policy<T>
-|| is_continuation_type_policy<T>;
-
-template<
-    is_basic_async_sharded_reader_writer_lock_policy ... Policy
-> using underlying_sharded_reader_writer_lock =
-async_reader_writer_lock<
-    continuation_type<detail::basic_async_sharded_reader_writer_lock_continuation>,
-    Policy...
->;
+template<typename Policy>
+concept is_async_sharded_reader_writer_lock_policy =
+is_await_cancellation_policy<decltype(Policy::cancellation)>
+&& is_continuation_type_policy<decltype(Policy::continuation_type)>
+&& (
+    is_concrete_policy<decltype(Policy::await_result_on_destruction), noop_on_destroy>
+    || is_concrete_policy<decltype(Policy::await_result_on_destruction), fail_on_destroy_with_awaiters>
+);
 
 PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    is_basic_async_sharded_reader_writer_lock_policy ... Policy
-> using async_sharded_reader_writer_lock = basic_async_sharded_reader_writer_lock<
-    select_await_cancellation_policy<Policy..., await_is_not_cancellable>,
-    select_continuation_type<Policy..., default_continuation_type>,
-    static_cache_aligned_sharded_array<
-        underlying_sharded_reader_writer_lock<Policy...>
-    >
->;
+constexpr is_async_sharded_reader_writer_lock_policy auto default_async_sharded_reader_writer_lock_policy = async_sharded_reader_writer_lock_policy
+{
+    .cancellation = await_is_not_cancellable{},
+    .continuation_type = default_continuation_type{},
+    .await_result_on_destruction = noop_on_destroy{},
+};
 
 namespace detail
 {
@@ -71,13 +76,6 @@ struct basic_async_sharded_reader_writer_lock_operation_base
 
 class basic_async_sharded_reader_writer_lock_continuation
 {
-    template<
-        is_await_cancellation_policy,
-        is_continuation Continuation,
-        is_sharded Sharded
-    >
-    friend class basic_async_sharded_reader_writer_lock;
-
     basic_async_sharded_reader_writer_lock_operation_base* m_operation;
 
 public:
@@ -92,23 +90,53 @@ public:
     }
 };
 
+template<
+    auto Policy
+>
+class async_sharded_reader_writer_lock_types
+{
+public:
+    static constexpr is_async_sharded_reader_writer_lock_policy auto policy = default_async_sharded_reader_writer_lock_policy + Policy;
+    using continuation_type = Policies::policy_type_t<policy.continuation_type>;
+
+private:
+    static constexpr auto underlying_policy = Coroutines::async_reader_writer_lock_policy<
+        decltype(policy.cancellation),
+        Coroutines::continuation_type<basic_async_sharded_reader_writer_lock_continuation>,
+        decltype(policy.await_result_on_destruction)
+    >
+    {
+        .cancellation = policy.cancellation,
+        .continuation_type = Coroutines::continuation_type<basic_async_sharded_reader_writer_lock_continuation>{},
+        .await_result_on_destruction = policy.await_result_on_destruction,
+    };
+
+public:
+    using reader_writer_lock_shards = static_cache_aligned_sharded_array<
+        async_reader_writer_lock<underlying_policy>
+    >;
+};
+
 }
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    is_await_cancellation_policy AwaitCancellationPolicy,
-    is_continuation Continuation,
-    is_sharded ReaderWriterLockShards
+    auto Policy = Policies::unspecified{}
 >
-class basic_async_sharded_reader_writer_lock
-    : 
+class async_sharded_reader_writer_lock
+    :
+    private detail::async_sharded_reader_writer_lock_types<Policy>,
     private detail::immovable_object
 {
-    static constexpr bool is_cancellable = is_concrete_policy<
-        AwaitCancellationPolicy,
-        await_is_cancellable>;
+public:
+    using detail::async_sharded_reader_writer_lock_types<Policy>::policy;
+    using typename detail::async_sharded_reader_writer_lock_types<Policy>::continuation_type;
+    using typename detail::async_sharded_reader_writer_lock_types<Policy>::reader_writer_lock_shards;
 
-    ReaderWriterLockShards m_locks;
+private:
+    static constexpr bool is_cancellable = policy.cancellation == await_is_cancellable{};
+
+    reader_writer_lock_shards m_locks;
 
     using async_reader_writer_lock_type = std::remove_reference_t<decltype(m_locks.get_current_shard())>;
 
@@ -116,14 +144,14 @@ class basic_async_sharded_reader_writer_lock
         :
         private detail::basic_async_sharded_reader_writer_lock_operation_base
     {
-        friend class basic_async_sharded_reader_writer_lock;
+        friend class async_sharded_reader_writer_lock;
 
         using operation_type = decltype(
             std::declval<typename async_reader_writer_lock_type::reader_lock&>().scoped_lock_async()
             );
 
         operation_type m_operation;
-        Continuation m_continuation;
+        continuation_type m_continuation;
 
         void resume() noexcept override
         {
@@ -143,7 +171,7 @@ class basic_async_sharded_reader_writer_lock
         }
 
         bool await_suspend(
-            Continuation continuation
+            continuation_type continuation
         ) noexcept
         {
             m_continuation = continuation;
@@ -185,7 +213,7 @@ class basic_async_sharded_reader_writer_lock
         using operation_type = decltype(
             std::declval<write_lock_operation_acquired_locks>()
                 .acquire_lock_operation(
-                    std::declval<basic_async_sharded_reader_writer_lock>(), 0));
+                    std::declval<reader_writer_lock_shards&>(), 0));
 
         void resume_acquire_lock_operation(
             size_t shardIndex,
@@ -229,7 +257,7 @@ class basic_async_sharded_reader_writer_lock
             return get_shards(locks)[shardIndex].writer().lock_async();
         }
 
-        using operation_type = decltype(acquire_lock_operation(std::declval<ReaderWriterLockShards&>(), 0));
+        using operation_type = decltype(acquire_lock_operation(std::declval<reader_writer_lock_shards&>(), 0));
 
         static void resume_acquire_lock_operation(
             size_t /* shardIndex */,
@@ -249,7 +277,7 @@ class basic_async_sharded_reader_writer_lock
         private detail::basic_async_sharded_reader_writer_lock_operation_base,
         private write_lock_operation_acquired_locks<is_cancellable>
     {
-        friend class basic_async_sharded_reader_writer_lock;
+        friend class async_sharded_reader_writer_lock;
 
         using typename write_lock_operation_acquired_locks<is_cancellable>::operation_type;
         using write_lock_operation_acquired_locks<is_cancellable>::acquire_lock_operation;
@@ -257,15 +285,15 @@ class basic_async_sharded_reader_writer_lock
         using write_lock_operation_acquired_locks<is_cancellable>::commit_locks;
 
     protected:
-        basic_async_sharded_reader_writer_lock& m_lock;
+        async_sharded_reader_writer_lock& m_lock;
     
     private:
         size_t m_lockIndex = 0;
         direct_initialized_optional<operation_type> m_operation;
-        Continuation m_continuation;
+        continuation_type m_continuation;
 
         write_lock_operation(
-            basic_async_sharded_reader_writer_lock& lock
+            async_sharded_reader_writer_lock& lock
         ) noexcept
             :
             write_lock_operation_acquired_locks<is_cancellable>{ lock.m_locks },
@@ -319,7 +347,7 @@ class basic_async_sharded_reader_writer_lock
         }
 
         bool await_suspend(
-            Continuation continuation
+            continuation_type continuation
         ) noexcept
         {
             m_continuation = continuation;
@@ -342,11 +370,11 @@ public:
     class reader_lock :
         public immovable_object
     {
-        friend class basic_async_sharded_reader_writer_lock;
-        basic_async_sharded_reader_writer_lock& m_lock;
+        friend class async_sharded_reader_writer_lock;
+        async_sharded_reader_writer_lock& m_lock;
 
         reader_lock(
-            basic_async_sharded_reader_writer_lock& lock
+            async_sharded_reader_writer_lock& lock
         ) noexcept :
             m_lock{ lock }
         {}
@@ -386,11 +414,11 @@ public:
     class writer_lock :
         public immovable_object
     {
-        friend class basic_async_sharded_reader_writer_lock;
-        basic_async_sharded_reader_writer_lock& m_lock;
+        friend class async_sharded_reader_writer_lock;
+        async_sharded_reader_writer_lock& m_lock;
 
         writer_lock(
-            basic_async_sharded_reader_writer_lock& lock
+            async_sharded_reader_writer_lock& lock
         ) noexcept :
             m_lock{ lock }
         {}
@@ -454,7 +482,7 @@ public:
         }
     };
 
-    basic_async_sharded_reader_writer_lock()
+    async_sharded_reader_writer_lock()
         : 
         m_reader{ *this },
         m_writer{ *this }
@@ -476,7 +504,7 @@ private:
         :
         public write_lock_operation
     {
-        friend class basic_async_sharded_reader_writer_lock::writer_lock;
+        friend class async_sharded_reader_writer_lock::writer_lock;
 
         using write_lock_operation::m_lock;
     public:

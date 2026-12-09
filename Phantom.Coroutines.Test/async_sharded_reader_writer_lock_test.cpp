@@ -3,12 +3,35 @@
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
 import Phantom.Coroutines.async_sharded_reader_writer_lock;
+import Phantom.Coroutines.policies;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include "Phantom.Coroutines/async_sharded_reader_writer_lock.h"
+#include "Phantom.Coroutines/policies.h"
 #endif
 
 namespace Phantom::Coroutines
 {
+
+static_assert(
+    default_async_sharded_reader_writer_lock_policy == async_sharded_reader_writer_lock_policy
+    {
+        .cancellation = await_is_not_cancellable{},
+        .continuation_type = default_continuation_type{},
+        .await_result_on_destruction = noop_on_destroy{},
+    }
+);
+
+static_assert(
+    default_async_sharded_reader_writer_lock_policy + async_sharded_reader_writer_lock_policy{} == default_async_sharded_reader_writer_lock_policy
+);
+
+static_assert(
+    async_sharded_reader_writer_lock<>::policy == default_async_sharded_reader_writer_lock_policy
+);
+
+static_assert(
+    async_sharded_reader_writer_lock<async_sharded_reader_writer_lock_policy{}>::policy == default_async_sharded_reader_writer_lock_policy
+);
 
 ASYNC_TEST(async_sharded_reader_writer_lock_test, can_construct)
 {

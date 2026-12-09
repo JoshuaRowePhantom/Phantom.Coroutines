@@ -13,53 +13,76 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename Cancellation = Policies::unspecified,
+    typename Continuation = Policies::unspecified,
+    typename AwaitResultOnDestruction = Policies::unspecified,
+    typename Ordering = Policies::unspecified
+>
+struct async_reader_writer_lock_policy : Policies::policy
 {
+    Cancellation cancellation;
+    Continuation continuation_type;
+    AwaitResultOnDestruction await_result_on_destruction;
+    Ordering ordering;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::async_reader_writer_lock_policy
+        {
+            .cancellation = cancellation + other.cancellation,
+            .continuation_type = continuation_type + other.continuation_type,
+            .await_result_on_destruction = await_result_on_destruction + other.await_result_on_destruction,
+            .ordering = ordering + other.ordering,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_reader_writer_lock_policy& lhs,
+        const async_reader_writer_lock_policy& rhs
+        ) = default;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_async_reader_writer_lock_policy =
+is_concrete_policy<decltype(Policy::cancellation), await_is_not_cancellable>
+&& is_continuation_type_policy<decltype(Policy::continuation_type)>
+&& (
+    is_concrete_policy<decltype(Policy::await_result_on_destruction), noop_on_destroy>
+    || is_concrete_policy<decltype(Policy::await_result_on_destruction), fail_on_destroy_with_awaiters>
+)
+&& (
+    is_concrete_policy<decltype(Policy::ordering), fifo_ordering>
+    || is_concrete_policy<decltype(Policy::ordering), no_ordering_preference>
+);
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_async_reader_writer_lock_policy auto default_async_reader_writer_lock_policy = async_reader_writer_lock_policy
+{
+    .cancellation = await_is_not_cancellable{},
+    .continuation_type = default_continuation_type{},
+    .await_result_on_destruction = noop_on_destroy{},
+    .ordering = fifo_ordering{},
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    is_await_cancellation_policy AwaitCancellationPolicy,
-    is_continuation Continuation,
-    is_await_result_on_destruction_policy AwaitResultOnDestructionPolicy,
-    is_ordering_policy OrderingPolicy
+    auto Policy = Policies::unspecified{}
 >
-class basic_async_reader_writer_lock;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename T
-> concept is_async_reader_writer_lock_policy =
-is_concrete_policy<T, await_is_not_cancellable>
-|| is_concrete_policy<T, noop_on_destroy>
-|| is_concrete_policy<T, fail_on_destroy_with_awaiters>
-// Cardinality policies aren't useful for reader / writer locks
-// || is_awaiter_cardinality_policy<T>
-|| is_continuation_type_policy<T>
-|| is_concrete_policy<T, fifo_ordering>
-|| is_concrete_policy<T, no_ordering_preference>;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    is_async_reader_writer_lock_policy... Policies
-> using async_reader_writer_lock = basic_async_reader_writer_lock<
-    select_await_cancellation_policy<Policies..., await_is_not_cancellable>,
-    select_continuation_type<Policies..., default_continuation_type>,
-    select_await_result_on_destruction_policy<Policies..., noop_on_destroy>,
-    select_ordering_policy<Policies..., fifo_ordering>
->;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    is_await_cancellation_policy AwaitCancellationPolicy,
-    is_continuation Continuation,
-    is_await_result_on_destruction_policy AwaitResultOnDestructionPolicy,
-    is_ordering_policy WriterPreferencePolicy
->
-class basic_async_reader_writer_lock
+class async_reader_writer_lock
     :
-    public immovable_object
+    private Policies::policy_consumer,
+    public detail::immovable_object
 {
 public:
+    static constexpr is_async_reader_writer_lock_policy auto policy = default_async_reader_writer_lock_policy + Policy;
+    using continuation_type = Policies::policy_type_t<policy.continuation_type>;
+
     class reader_lock;
     class writer_lock;
 
@@ -86,7 +109,7 @@ private:
     struct alignas(16) operation_node
     { 
         operation_node* m_next;
-        Continuation m_continuation;
+        continuation_type m_continuation;
         operation_type m_operationType;
     };
 
@@ -109,15 +132,15 @@ private:
     public operation_node
     {
     protected:
-        basic_async_reader_writer_lock& m_lock;
+        async_reader_writer_lock& m_lock;
         using operation_node::m_next;
         using operation_node::m_continuation;
         using operation_node::m_operationType;
     private:
-        friend class basic_async_reader_writer_lock;
+        friend class async_reader_writer_lock;
 
         operation(
-            basic_async_reader_writer_lock& lock,
+            async_reader_writer_lock& lock,
             operation_type operationType
         ) :
             m_lock{ lock }
@@ -385,10 +408,10 @@ private:
 
     class read_lock_operation : public operation
     {
-        friend class basic_async_reader_writer_lock;
+        friend class async_reader_writer_lock;
     protected:
         read_lock_operation(
-            basic_async_reader_writer_lock& lock
+            async_reader_writer_lock& lock
         ) : operation
         {
             lock,
@@ -401,7 +424,7 @@ private:
         :
         public read_lock_operation
     {
-        friend class basic_async_reader_writer_lock;
+        friend class async_reader_writer_lock;
         using read_lock_operation::read_lock_operation;
         using read_lock_operation::m_lock;
 
@@ -414,10 +437,10 @@ private:
 
     class write_lock_operation : public operation
     {
-        friend class basic_async_reader_writer_lock;
+        friend class async_reader_writer_lock;
     protected:
         write_lock_operation(
-            basic_async_reader_writer_lock& lock
+            async_reader_writer_lock& lock
         ) : operation
         {
             lock,
@@ -428,7 +451,7 @@ private:
 
     class write_lock_scoped_operation : public write_lock_operation
     {
-        friend class basic_async_reader_writer_lock;
+        friend class async_reader_writer_lock;
         using write_lock_operation::write_lock_operation;
         using write_lock_operation::m_lock;
 
@@ -440,20 +463,20 @@ private:
     };
 
 public:
-    basic_async_reader_writer_lock() : 
+    async_reader_writer_lock() :
         m_reader{ *this },
         m_writer{ *this }
     {
     }
 
     class reader_lock :
-        public immovable_object
+        public detail::immovable_object
     {
-        friend class basic_async_reader_writer_lock;
-        basic_async_reader_writer_lock& m_lock;
+        friend class async_reader_writer_lock;
+        async_reader_writer_lock& m_lock;
 
         reader_lock(
-            basic_async_reader_writer_lock& lock
+            async_reader_writer_lock& lock
         ) noexcept :
             m_lock { lock }
         {}
@@ -507,13 +530,13 @@ public:
     };
 
     class writer_lock :
-        public immovable_object
+        public detail::immovable_object
     {
-        friend class basic_async_reader_writer_lock;
-        basic_async_reader_writer_lock& m_lock;
+        friend class async_reader_writer_lock;
+        async_reader_writer_lock& m_lock;
         
         writer_lock(
-            basic_async_reader_writer_lock& lock
+            async_reader_writer_lock& lock
         ) noexcept :
             m_lock{ lock }
         {}
@@ -575,13 +598,5 @@ private:
     writer_lock m_writer;
 };
 
-}
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::async_reader_writer_lock;
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::is_async_reader_writer_lock_policy;
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::basic_async_reader_writer_lock;
-
-}
+} // namespace Phantom::Coroutines
 #endif

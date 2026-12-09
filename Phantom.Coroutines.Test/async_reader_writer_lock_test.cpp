@@ -6,6 +6,7 @@ import Phantom.Coroutines;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_reader_writer_lock;
 import Phantom.Coroutines.async_scope;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.static_thread_pool;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
@@ -13,6 +14,7 @@ import Phantom.Coroutines.task;
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_reader_writer_lock.h"
 #include "Phantom.Coroutines/async_scope.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/static_thread_pool.h"
 #include "Phantom.Coroutines/sync_wait.h"
 #include "Phantom.Coroutines/task.h"
@@ -20,6 +22,28 @@ import Phantom.Coroutines.task;
 
 namespace Phantom::Coroutines
 {
+
+static_assert(
+    default_async_reader_writer_lock_policy == async_reader_writer_lock_policy
+    {
+        .cancellation = await_is_not_cancellable{},
+        .continuation_type = default_continuation_type{},
+        .await_result_on_destruction = noop_on_destroy{},
+        .ordering = fifo_ordering{},
+    }
+);
+
+static_assert(
+    default_async_reader_writer_lock_policy + async_reader_writer_lock_policy{} == default_async_reader_writer_lock_policy
+);
+
+static_assert(
+    async_reader_writer_lock<>::policy == default_async_reader_writer_lock_policy
+);
+
+static_assert(
+    async_reader_writer_lock<async_reader_writer_lock_policy{}>::policy == default_async_reader_writer_lock_policy
+);
 
 ASYNC_TEST(async_reader_writer_lock_test, fifo_ordering_has_correct_reader_writer_sequencing)
 {
