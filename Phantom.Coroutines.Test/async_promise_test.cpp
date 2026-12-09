@@ -3,13 +3,17 @@
 import Phantom.Coroutines;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_promise;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.suspend_result;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_promise.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/suspend_result.h"
 #include "Phantom.Coroutines/sync_wait.h"
 #include "Phantom.Coroutines/task.h"
@@ -21,6 +25,25 @@ namespace Phantom::Coroutines
 {
 
 using namespace std::string_literals;
+
+static_assert(
+    default_async_promise_policy == async_promise_policy
+    {
+        .event_type = Policies::policy_type<async_manual_reset_event<>>{},
+    }
+);
+
+static_assert(
+    default_async_promise_policy + async_promise_policy{} == default_async_promise_policy
+);
+
+static_assert(
+    async_promise<int>::policy == default_async_promise_policy
+);
+
+static_assert(
+    async_promise<int, async_promise_policy{}>::policy == default_async_promise_policy
+);
 
 TEST(async_promise_test, Set_after_await_causes_await_to_continue)
 {

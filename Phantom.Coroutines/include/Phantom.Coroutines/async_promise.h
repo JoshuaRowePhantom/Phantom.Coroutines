@@ -27,7 +27,7 @@ struct async_promise_policy : Policies::policy
         Policies::is_specified auto other
         ) const
     {
-        return async_promise_policy
+        return Coroutines::async_promise_policy
         {
             .event_type = event_type + other.event_type,
         };
