@@ -5,17 +5,27 @@ import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
 import Phantom.Coroutines.async_atomic;
 import Phantom.Coroutines.async_scope;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.suspend_result;
 import Phantom.Coroutines.task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include "Phantom.Coroutines/async_atomic.h"
 #include "Phantom.Coroutines/async_scope.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/suspend_result.h"
 #include "Phantom.Coroutines/task.h"
 #endif
 
 namespace Phantom::Coroutines
 {
+
+static_assert(
+    default_async_atomic_policy == async_atomic_policy{ .continuation_type = default_continuation_type{} }
+);
+
+static_assert(
+    default_async_atomic_policy + async_atomic_policy{} == default_async_atomic_policy
+);
 
 ASYNC_TEST(async_atomic_test, load_returns_initialized_value)
 {

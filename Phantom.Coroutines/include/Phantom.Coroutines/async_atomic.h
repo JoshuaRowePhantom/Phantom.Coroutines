@@ -7,6 +7,7 @@
 #include "detail/coroutine.h"
 #include "detail/immovable_object.h"
 #include "double_wide_atomic.h"
+#include "policies.h"
 #include "type_traits.h"
 #endif
 
@@ -15,17 +16,56 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename Continuation = Policies::unspecified
+>
+struct async_atomic_policy : Policies::policy
 {
+    Continuation continuation_type;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::async_atomic_policy
+        {
+            .continuation_type = continuation_type + other.continuation_type,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_atomic_policy& lhs,
+        const async_atomic_policy& rhs
+        ) = default;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_async_atomic_policy =
+is_continuation_type_policy<decltype(Policy::continuation_type)>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_async_atomic_policy auto default_async_atomic_policy = async_atomic_policy
+{
+    .continuation_type = default_continuation_type{},
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Value,
-    is_continuation Continuation
-> class basic_async_atomic
+    auto Policy = Policies::unspecified{}
+> class async_atomic
     :
-private immovable_object
+private Policies::policy_consumer,
+private detail::immovable_object
 {
+public:
+    static constexpr is_async_atomic_policy auto policy = default_async_atomic_policy + Policy;
+    using continuation_type = Policies::policy_type_t<policy.continuation_type>;
+
+private:
     class awaiter;
 
     struct atomic_value
@@ -49,18 +89,18 @@ private immovable_object
 
     class awaiter
     {
-        friend class basic_async_atomic<Value, Continuation>;
+        friend class async_atomic;
 
-        basic_async_atomic* m_atomic;
+        async_atomic* m_atomic;
         std::memory_order m_order;
         Value m_value;
-        Continuation m_continuation;
+        continuation_type m_continuation;
         awaiter* m_nextAwaiter;
 
     public:
 
         awaiter(
-            basic_async_atomic* atomic,
+            async_atomic* atomic,
             Value value,
             std::memory_order order
         ) :
@@ -77,7 +117,7 @@ private immovable_object
         }
 
         bool await_suspend(
-            Continuation continuation
+            continuation_type continuation
         ) noexcept
         {
             m_continuation = continuation;
@@ -119,7 +159,7 @@ private immovable_object
 public:
     using value_type = Value;
 
-    explicit basic_async_atomic(
+    explicit async_atomic(
         Value value = Value{}
     ) :
         m_doubleWideAtomic({ value, nullptr })
@@ -133,7 +173,7 @@ public:
     {
         return awaiter
         {
-            const_cast<basic_async_atomic*>(this),
+            const_cast<async_atomic*>(this),
             value,
             order
         };
@@ -239,20 +279,5 @@ public:
     }
 };
 
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename Value
-> using async_atomic = basic_async_atomic<
-    Value,
-    coroutine_handle<>
->;
-
-}
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::basic_async_atomic;
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::async_atomic;
-
-}
+} // namespace Phantom::Coroutines
 #endif
