@@ -19,48 +19,74 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
-{
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    typename Value,
-    typename Less,
-    typename Continuation
-> class basic_async_sequence_barrier;
+    typename Cancellation = Policies::unspecified,
+    typename Continuation = Policies::unspecified,
+    typename Cardinality = Policies::unspecified,
+    typename AwaitResultOnDestruction = Policies::unspecified
+>
+struct async_sequence_barrier_policy : Policies::policy
+{
+    Cancellation cancellation;
+    Continuation continuation_type;
+    Cardinality awaiter_cardinality;
+    AwaitResultOnDestruction await_result_on_destruction;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::async_sequence_barrier_policy
+        {
+            .cancellation = cancellation + other.cancellation,
+            .continuation_type = continuation_type + other.continuation_type,
+            .awaiter_cardinality = awaiter_cardinality + other.awaiter_cardinality,
+            .await_result_on_destruction = await_result_on_destruction + other.await_result_on_destruction,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_sequence_barrier_policy& lhs,
+        const async_sequence_barrier_policy& rhs
+        ) = default;
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Policy
 > concept is_async_sequence_barrier_policy =
-is_continuation_type_policy<Policy>
-|| is_concrete_policy<Policy, noop_on_destroy>
-|| is_concrete_policy<Policy, fail_on_destroy_with_awaiters>
-|| is_concrete_policy<Policy, awaiter_cardinality_policy>
-|| is_concrete_policy<Policy, await_is_not_cancellable>;
+is_concrete_policy<decltype(Policy::cancellation), await_is_not_cancellable>
+&& is_continuation_type_policy<decltype(Policy::continuation_type)>
+&& is_awaiter_cardinality_policy<decltype(Policy::awaiter_cardinality)>
+&& (
+    is_concrete_policy<decltype(Policy::await_result_on_destruction), noop_on_destroy>
+    || is_concrete_policy<decltype(Policy::await_result_on_destruction), fail_on_destroy_with_awaiters>
+);
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_async_sequence_barrier_policy auto default_async_sequence_barrier_policy = async_sequence_barrier_policy
+{
+    .cancellation = await_is_not_cancellable{},
+    .continuation_type = default_continuation_type{},
+    .awaiter_cardinality = multiple_awaiters{},
+    .await_result_on_destruction = noop_on_destroy{},
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Value = size_t,
     typename Comparer = std::less<Value>,
-    is_async_sequence_barrier_policy ... Policies
-> using async_sequence_barrier =
-basic_async_sequence_barrier<
-    Value,
-    Comparer,
-    select_continuation_type<Policies..., default_continuation_type>
->;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename Value,
-    typename Comparer,
-    typename Continuation
-> class basic_async_sequence_barrier
+    auto Policy = Policies::unspecified{}
+> class async_sequence_barrier
     :
-    private immovable_object
+    private Policies::policy_consumer,
+    private detail::immovable_object
 {
 public:
+    static constexpr is_async_sequence_barrier_policy auto policy = default_async_sequence_barrier_policy + Policy;
+    using continuation_type = Policies::policy_type_t<policy.continuation_type>;
     using value_type = Value;
 private:
     using atomic_value_type = std::atomic<value_type>;
@@ -84,26 +110,22 @@ private:
 
     class awaiter
     {
-        template<
-            typename,
-            typename,
-            typename
-        > friend class basic_async_sequence_barrier;
+        friend class async_sequence_barrier;
 
         value_type m_lowestUnpublishedValue;
 
-        basic_async_sequence_barrier* m_sequenceBarrier;
+        async_sequence_barrier* m_sequenceBarrier;
         awaiter* m_siblingPointer;
         awaiter* m_subtreePointer = nullptr;
         degree_type m_degree = 0;
-        Continuation m_continuation;
+        continuation_type m_continuation;
 
         // We atomically decrement this to resume the awaiter.
         // When the value reaches zero, we should be resumed.
         std::atomic<int> m_resumeCount = 2;
 
         awaiter(
-            basic_async_sequence_barrier* sequenceBarrier,
+            async_sequence_barrier* sequenceBarrier,
             value_type lowestUnpublishedValue
         ) :
             m_sequenceBarrier{ sequenceBarrier },
@@ -137,14 +159,14 @@ private:
             auto requestedLowestUnpublishedValue = m_lowestUnpublishedValue;
 
             // Enqueue this awaiter into the linked list of awaiters.
-            auto nextQueuedAwaiter = m_sequenceBarrier->basic_async_sequence_barrier::m_queuedAwaiters.load(
+            auto nextQueuedAwaiter = m_sequenceBarrier->async_sequence_barrier::m_queuedAwaiters.load(
                 std::memory_order_relaxed
             );
 
             do
             {
                 m_siblingPointer = nextQueuedAwaiter;
-            } while (!m_sequenceBarrier->basic_async_sequence_barrier::m_queuedAwaiters.compare_exchange_weak(
+            } while (!m_sequenceBarrier->async_sequence_barrier::m_queuedAwaiters.compare_exchange_weak(
                 nextQueuedAwaiter,
                 this,
                 std::memory_order_acq_rel,
@@ -187,7 +209,7 @@ private:
 
     struct awaiter_heap_builder
         :
-        public fibonacci_heap_builder<awaiter*>
+        public detail::fibonacci_heap_builder<awaiter*>
     {
         Comparer m_comparer;
 
@@ -241,7 +263,7 @@ private:
         // Take ownership of the enqueued awaiters.
         // We only need to do this once, since any new queued awaiter after this step
         // that would need to be resumed will itself do this sequence on its thread.
-        awaiter* newAwaitersHeap = self.basic_async_sequence_barrier::m_queuedAwaiters.exchange(
+        awaiter* newAwaitersHeap = self.async_sequence_barrier::m_queuedAwaiters.exchange(
             nullptr,
             std::memory_order_acquire
         );
@@ -251,19 +273,19 @@ private:
             auto previousLowestUnpublishedValue = lowestUnpublishedValue;
 
             // Take ownership of the awaiters heap
-            auto oldAwaitersHeap = self.basic_async_sequence_barrier::m_awaitersHeap.exchange(
+            auto oldAwaitersHeap = self.async_sequence_barrier::m_awaitersHeap.exchange(
                 nullptr,
                 std::memory_order_acquire
             );
 
-            assert(self.basic_async_sequence_barrier::m_heapBuilder.is_canonical(
+            assert(self.async_sequence_barrier::m_heapBuilder.is_canonical(
                 oldAwaitersHeap));
 
-            auto predicate = self.basic_async_sequence_barrier::m_heapBuilder.collect_predicate(
+            auto predicate = self.async_sequence_barrier::m_heapBuilder.collect_predicate(
                 &awaitersToResume,
                 [&](awaiter* heap)
                 {
-                    return self.basic_async_sequence_barrier::is_published(
+                    return self.async_sequence_barrier::is_published(
                         lowestUnpublishedValue,
                         heap->m_lowestUnpublishedValue
                     );
@@ -274,18 +296,18 @@ private:
                 newAwaitersHeap
             };
 
-            newAwaitersHeap = self.basic_async_sequence_barrier::m_heapBuilder.extract(
+            newAwaitersHeap = self.async_sequence_barrier::m_heapBuilder.extract(
                 std::move(predicate),
                 std::move(heapsToExtract));
 
-            assert(self.basic_async_sequence_barrier::m_heapBuilder.is_canonical(
+            assert(self.async_sequence_barrier::m_heapBuilder.is_canonical(
                 newAwaitersHeap));
 
             // Put back the heap if we can
             oldAwaitersHeap = nullptr;
             if (newAwaitersHeap != nullptr
                 &&
-                !self.basic_async_sequence_barrier::m_awaitersHeap.compare_exchange_strong(
+                !self.async_sequence_barrier::m_awaitersHeap.compare_exchange_strong(
                     oldAwaitersHeap,
                     newAwaitersHeap,
                     // We need acquire so that if we read any awaiters, we read any published value.
@@ -313,7 +335,7 @@ private:
             // We do the load now so that we don't stay in the loop
             // in case we have waiters to resume and that resumption
             // causes this thread to wait a long time.
-            lowestUnpublishedValue = self.basic_async_sequence_barrier::m_lowestUnpublishedValue.load(
+            lowestUnpublishedValue = self.async_sequence_barrier::m_lowestUnpublishedValue.load(
                 std::memory_order_acquire
             );
 
@@ -349,7 +371,7 @@ private:
     }
 
 public:
-    explicit basic_async_sequence_barrier(
+    explicit async_sequence_barrier(
         value_type initialPublishedValue = -1,
         Comparer comparer = {}
     ) noexcept :
@@ -383,7 +405,7 @@ public:
             std::memory_order_acquire
         ));
 
-        self.basic_async_sequence_barrier::resume_awaiters(
+        self.async_sequence_barrier::resume_awaiters(
             nextLowestUnpublishedValue
         );
 
@@ -412,9 +434,5 @@ private:
     awaiter_heap_builder m_heapBuilder;
 
 };
-}
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::async_sequence_barrier;
-}
+} // namespace Phantom::Coroutines
 #endif
