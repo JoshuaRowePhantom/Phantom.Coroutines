@@ -771,16 +771,16 @@ is_template_instantiation<Promise, basic_early_termination_promise>;
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     is_template_instantiation<basic_early_termination_promise> Promise,
-    is_template_instantiation<std::tuple> PoliciesTuple,
+    is_template_instantiation<std::tuple> EarlyTerminationTypesTuple,
     is_template_instantiation<std::tuple> TransformerTypesTuple =
         typename filter_tuple_types<
             early_termination_transformer_selector,
-            PoliciesTuple
+            EarlyTerminationTypesTuple
         >::tuple_type,
     is_template_instantiation<std::tuple> ResultTypesTuple =
         typename filter_tuple_types<
             early_termination_result_selector,
-            PoliciesTuple
+            EarlyTerminationTypesTuple
         >::tuple_type,
     auto Policy = Policies::unspecified{}
 >
@@ -788,19 +788,19 @@ class early_termination_promise_inheritor;
 
 template<
     typename Promise,
-    typename ... Policies,
+    typename ... EarlyTerminationTypes,
     typename ... Transformers,
     typename ... Results,
     auto Policy
 >
 class early_termination_promise_inheritor<
     Promise,
-    std::tuple<Policies...>,
+    std::tuple<EarlyTerminationTypes...>,
     std::tuple<Transformers...>,
     std::tuple<Results...>,
     Policy
 > :
-    public Policies...,
+    public EarlyTerminationTypes...,
     public Promise
 {
 public:
