@@ -6,7 +6,10 @@
 namespace cppcoro
 {
 using single_consumer_event = ::Phantom::Coroutines::async_manual_reset_event<
-    ::Phantom::Coroutines::single_awaiter
+    ::Phantom::Coroutines::async_manual_reset_event_policy
+    {
+        .awaiter_cardinality = ::Phantom::Coroutines::single_awaiter{},
+    }
 >;
 }
 #endif

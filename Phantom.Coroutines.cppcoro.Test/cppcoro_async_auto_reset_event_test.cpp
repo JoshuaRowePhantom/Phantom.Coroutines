@@ -2,9 +2,13 @@
 
 static_assert(std::same_as<
     cppcoro::async_auto_reset_event, 
-    Phantom::Coroutines::async_auto_reset_event<
-        Phantom::Coroutines::multiple_awaiters,
-        Phantom::Coroutines::noop_on_destroy,
-        Phantom::Coroutines::default_continuation_type,
-        Phantom::Coroutines::await_is_not_cancellable
-    >>);
+    Phantom::Coroutines::async_auto_reset_event<>>);
+
+static_assert(
+    cppcoro::async_auto_reset_event::policy == Phantom::Coroutines::async_auto_reset_event_policy
+    {
+        .cancellation = Phantom::Coroutines::await_is_not_cancellable{},
+        .awaiter_cardinality = Phantom::Coroutines::multiple_awaiters{},
+        .continuation_type = Phantom::Coroutines::default_continuation_type{},
+        .await_result_on_destruction = Phantom::Coroutines::noop_on_destroy{},
+    });
