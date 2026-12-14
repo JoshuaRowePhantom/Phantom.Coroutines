@@ -1,11 +1,7 @@
 module;
-#include <concepts>
-#include <exception>
-#include <optional>
-#include <tuple>
-#include <type_traits>
 #include "Phantom.Coroutines/detail/config_macros.h"
 export module Phantom.Coroutines.extensible_promise;
+import std;
 import Phantom.Coroutines.coroutine;
 import Phantom.Coroutines.scope_guard;
 import Phantom.Coroutines.type_traits;

@@ -1,4 +1,5 @@
-cmake_minimum_required (VERSION 3.30)
+cmake_minimum_required (VERSION 4.5)
+set(CMAKE_CXX_STANDARD 23)
 project(Phantom.Coroutines)
 
 find_package(GTest REQUIRED)
@@ -7,7 +8,6 @@ option(DISABLE_COMPILE_MODULES "Disable compiling modules and module tests" OFF)
 option(DISABLE_LINK_MODULES "Disable linking module tests" OFF)
 
 set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
-set(CMAKE_CXX_STANDARD 23)
 add_compile_options($<$<CXX_COMPILER_ID:MSVC>:/W4>)
 
 if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")

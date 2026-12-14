@@ -1,14 +1,8 @@
 module;
 #include <assert.h>
-#include <concepts>
-#include <coroutine>
-#include <exception>
-#include <optional>
-#include <tuple>
-#include <type_traits>
-#include <variant>
 #include "Phantom.Coroutines/detail/config_macros.h"
 export module Phantom.Coroutines.early_termination_task;
+import std;
 import Phantom.Coroutines.await_all_await_transform;
 import Phantom.Coroutines.awaiter_wrapper;
 import Phantom.Coroutines.coroutine;

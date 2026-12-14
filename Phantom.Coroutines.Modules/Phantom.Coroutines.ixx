@@ -1,4 +1,5 @@
 export module Phantom.Coroutines;
+import std;
 export import Phantom.Coroutines.aligned_array;
 export import Phantom.Coroutines.assert_same_thread;
 export import Phantom.Coroutines.async_atomic;

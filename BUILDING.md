@@ -1,11 +1,11 @@
 # Building Phantom.Coroutines
 
-Phantom.Coroutines uses [CMake](https://cmake.org/) (3.30+) with [vcpkg](https://vcpkg.io/) for dependency management and [Ninja](https://ninja-build.org/) as the build generator.
+Phantom.Coroutines uses [CMake](https://cmake.org/) (4.5+) with [vcpkg](https://vcpkg.io/) for dependency management and [Ninja](https://ninja-build.org/) as the build generator.
 
 ## Prerequisites
 
-- CMake 3.30 or later
-- Ninja
+- CMake 4.5 or later
+- Ninja 1.11 or later
 - vcpkg (set `VCPKG_ROOT` environment variable to your vcpkg installation)
 - A supported compiler:
   - **Windows:** MSVC (Visual Studio 2026 or later) or Clang
@@ -58,6 +58,8 @@ Test presets mirror the configure presets. Tests take roughly 5 seconds to run.
 
 Open the repository folder in Visual Studio. It will detect `CMakePresets.json` automatically. Select a preset from the configuration drop-down and build/run tests from the IDE.
 
+If Visual Studio's bundled CMake is older than 4.5, add a local configure preset in `CMakeUserPresets.json` inheriting the desired preset and set its `cmakeExecutable` to your newer CMake executable. Select that local preset in Visual Studio.
+
 ## Building with VS2026 PowerShell
 
 From a **Visual Studio 2026 Developer PowerShell** session, cmake, ninja, cl, and the Windows SDK are all on `PATH` and the MSVC environment variables (`INCLUDE`, `LIB`) are set correctly. Use the VS Developer PowerShell shortcut, or load it yourself:
@@ -96,4 +98,6 @@ cmake --build --preset msvc-windows-x64-debug
 
 ## C++ Modules
 
-The `Phantom.Coroutines.Modules` target builds C++ module support. Module linking is disabled for Clang builds (`DISABLE_LINK_MODULES=ON`) and can be disabled entirely with `-DDISABLE_COMPILE_MODULES=ON`.
+The `Phantom.Coroutines.Modules` target builds C++ module support. All module units use `import std;`. CMake 4.5 discovers and builds the standard library module automatically with module scanning enabled; no experimental import-std gate is required. The compiler and standard library must provide the `std` module (MSVC toolset 14.36+, Clang 18.1.2+, or GCC 15+). Macro headers such as `<assert.h>` and `<version>` remain in global module fragments because imports do not provide macros.
+
+Module linking is disabled for Clang builds (`DISABLE_LINK_MODULES=ON`) and can be disabled entirely with `-DDISABLE_COMPILE_MODULES=ON`.
