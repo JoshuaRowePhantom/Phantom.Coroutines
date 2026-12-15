@@ -54,7 +54,7 @@ Replace the preset name to match your configured preset.
 ctest --preset msvc-windows-x64-debug-unit
 ```
 
-Test presets mirror the configure presets. Tests take roughly 5 seconds to run.
+Test presets mirror the configure presets. 
 
 ## Visual Studio
 
@@ -96,10 +96,11 @@ cmake --build --preset msvc-windows-x64-debug
 
 > **Note:** Use the test executables directly rather than `ctest`, as ctest spawns each test case as a separate process which is slow with AddressSanitizer enabled.
 
-> **Note:** If configure fails with `Could NOT find GTest`, delete `out\build\msvc-windows-x64-debug\CMakeCache.txt` and re-run configure. This can happen when the build directory was previously configured with a different toolchain.
+> **Note:** If configure fails with `Could NOT find GTest`, delete `out\build\msvc-windows-x64-debug\CMakeCache.txt` and re-run configure. 
+This can happen when the build directory was previously configured with a different toolchain.
 
 ## C++ Modules
 
-The `Phantom.Coroutines.Modules` target builds C++ module support. All module units use `import std;`. CMake 4.5 discovers and builds the standard library module automatically with module scanning enabled; no experimental import-std gate is required. The compiler and standard library must provide the `std` module (MSVC toolset 14.36+, Clang 18.1.2+, or GCC 15+). Macro headers such as `<assert.h>` and `<version>` remain in global module fragments because imports do not provide macros.
-
-Module linking is disabled for Clang builds (`DISABLE_LINK_MODULES=ON`) and can be disabled entirely with `-DDISABLE_COMPILE_MODULES=ON`.
+The `Phantom.Coroutines.Modules` target builds C++ module support. All module units use `import std;`. CMake 4.5 discovers and builds the standard library module automatically with module scanning enabled; 
+no experimental import-std gate is required. The compiler and standard library must provide the `std` module (MSVC toolset 14.36+, Clang 18.1.2+, or GCC 15+). 
+Macro headers such as `<assert.h>` and `<version>` remain in global module fragments because imports do not provide macros.
