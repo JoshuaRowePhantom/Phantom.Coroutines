@@ -1,10 +1,12 @@
-#include <concepts>
-#include <type_traits>
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.non_copyable;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <concepts>
+#include <type_traits>
 #include "Phantom.Coroutines/detail/non_copyable.h"
 #endif
 

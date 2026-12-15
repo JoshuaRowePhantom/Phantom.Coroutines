@@ -1,14 +1,16 @@
 #include <gtest/gtest.h>
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.fibonacci_heap;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
-#include "Phantom.Coroutines/detail/fibonacci_heap.h"
-#endif
 #include <memory>
 #include <random>
 #include <sstream>
+#include "Phantom.Coroutines/detail/fibonacci_heap.h"
+#endif
 
 using namespace Phantom::Coroutines::detail;
 

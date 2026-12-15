@@ -231,7 +231,7 @@ struct co_await_awaiter_type
 template<
     typename T
 > concept is_empty =
-std::same_as<T, nullptr_t>
+std::same_as<T, std::nullptr_t>
 ||
 std::same_as<T, empty_value>
 ||

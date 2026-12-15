@@ -1,8 +1,10 @@
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.coroutine;
-#elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#else
 #include <coroutine>
 #include <functional>
 #include "Phantom.Coroutines/detail/coroutine.h"

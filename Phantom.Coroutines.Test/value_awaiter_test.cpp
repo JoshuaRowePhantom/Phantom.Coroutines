@@ -1,13 +1,15 @@
-#include <functional>
 #include "Phantom.Coroutines/detail/config_macros.h"
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.value_awaiter;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <functional>
 #include "Phantom.Coroutines/value_awaiter.h"
 #include "lifetime_tracker.h"
 #endif

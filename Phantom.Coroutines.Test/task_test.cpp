@@ -1,13 +1,13 @@
-#include <string>
-#include <type_traits>
 #include <gtest/gtest.h>
 #include "Phantom.Coroutines/detail/config_macros.h"
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 import Phantom.Coroutines.Test.lifetime_tracker;
 import Phantom.Coroutines.Test.pmr_task;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_scope;
 import Phantom.Coroutines.coroutine;
@@ -19,6 +19,8 @@ import Phantom.Coroutines.task;
 import Phantom.Coroutines.Test.lifetime_tracker;
 import Phantom.Coroutines.Test.pmr_task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <string>
+#include <type_traits>
 #include "Phantom.Coroutines/detail/coroutine.h"
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"

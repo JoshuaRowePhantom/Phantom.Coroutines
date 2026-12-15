@@ -1,13 +1,15 @@
 #include <gtest/gtest.h>
-#include <array>
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.aligned_array;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <array>
+#include <string>
 #include "Phantom.Coroutines/aligned_array.h"
 #endif
-#include <string>
 
 namespace Phantom::Coroutines
 {

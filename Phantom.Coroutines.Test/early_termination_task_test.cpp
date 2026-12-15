@@ -1,10 +1,10 @@
 #include "async_test.h"
-#include <expected>
-#include <tuple>
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.await_all_await_transform;
 import Phantom.Coroutines.early_termination_task;
 import Phantom.Coroutines.error_condition_early_termination;
@@ -15,6 +15,8 @@ import Phantom.Coroutines.task;
 import Phantom.Coroutines.type_traits;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <expected>
+#include <tuple>
 #include "Phantom.Coroutines/await_all_await_transform.h"
 #include "Phantom.Coroutines/early_termination_task.h"
 #include "Phantom.Coroutines/error_condition_early_termination.h"

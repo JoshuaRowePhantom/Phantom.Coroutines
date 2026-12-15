@@ -1,7 +1,9 @@
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_scope;
 import Phantom.Coroutines.async_sequence_barrier;
@@ -13,6 +15,7 @@ import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.type_traits;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <random>
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"
 #include "Phantom.Coroutines/async_sequence_barrier.h"
@@ -24,7 +27,6 @@ import Phantom.Coroutines.type_traits;
 #include "Phantom.Coroutines/task.h"
 #include "Phantom.Coroutines/type_traits.h"
 #endif
-#include <random>
 
 using namespace Phantom::Coroutines;
 using namespace Phantom::Coroutines::detail;

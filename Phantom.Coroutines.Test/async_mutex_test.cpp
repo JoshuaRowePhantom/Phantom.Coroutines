@@ -1,10 +1,10 @@
 #include "Phantom.Coroutines/detail/config_macros.h"
-#include <chrono>
-#include <future>
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_auto_reset_event;
 import Phantom.Coroutines.async_mutex;
 import Phantom.Coroutines.async_scope;
@@ -12,6 +12,8 @@ import Phantom.Coroutines.policies;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <chrono>
+#include <future>
 #include "Phantom.Coroutines/async_auto_reset_event.h"
 #include "Phantom.Coroutines/async_mutex.h"
 #include "Phantom.Coroutines/async_scope.h"

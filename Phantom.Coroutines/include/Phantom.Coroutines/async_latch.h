@@ -62,12 +62,12 @@ public:
 
 private:
 
-    std::atomic<ptrdiff_t> m_count;
+    std::atomic<std::ptrdiff_t> m_count;
     event_type m_event;
 
 public:
     async_latch(
-        ptrdiff_t initialCount
+        std::ptrdiff_t initialCount
     ) : m_count { initialCount }
     {
         if (m_count <= 0)
@@ -76,7 +76,7 @@ public:
         }
     }
 
-    void count_down(ptrdiff_t count = 1)
+    void count_down(std::ptrdiff_t count = 1)
     {
         if (m_count.fetch_sub(count, std::memory_order_relaxed) <= count)
         {

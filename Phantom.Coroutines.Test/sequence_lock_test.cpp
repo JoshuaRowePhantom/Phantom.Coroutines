@@ -1,9 +1,9 @@
-#include <array>
-#include <iostream>
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_mutex;
 import Phantom.Coroutines.async_scope;
 import Phantom.Coroutines.sequence_lock;
@@ -11,6 +11,8 @@ import Phantom.Coroutines.static_thread_pool;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <array>
+#include <iostream>
 #include "Phantom.Coroutines/async_mutex.h"
 #include "Phantom.Coroutines/async_scope.h"
 #include "Phantom.Coroutines/sequence_lock.h"

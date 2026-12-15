@@ -1,10 +1,12 @@
-#include <concepts>
-#include <tuple>
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.function_traits;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <concepts>
+#include <tuple>
 #include "Phantom.Coroutines/function_traits.h"
 #endif
 

@@ -1,8 +1,9 @@
-#include <algorithm>
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_scope;
 import Phantom.Coroutines.policies;
 import Phantom.Coroutines.scheduler;
@@ -11,6 +12,9 @@ import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.thread_pool_scheduler;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <algorithm>
+#include <barrier>
+#include <thread>
 #include "Phantom.Coroutines/async_scope.h"
 #include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/scheduler.h"
@@ -19,8 +23,6 @@ import Phantom.Coroutines.thread_pool_scheduler;
 #include "Phantom.Coroutines/task.h"
 #include "Phantom.Coroutines/thread_pool_scheduler.h"
 #endif
-#include <barrier>
-#include <thread>
 
 using namespace Phantom::Coroutines;
 using namespace Phantom::Coroutines::detail;

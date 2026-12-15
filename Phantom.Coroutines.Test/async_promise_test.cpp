@@ -1,8 +1,10 @@
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_promise;
 import Phantom.Coroutines.policies;
@@ -11,6 +13,7 @@ import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <string>
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_promise.h"
 #include "Phantom.Coroutines/policies.h"
@@ -19,7 +22,6 @@ import Phantom.Coroutines.Test.lifetime_tracker;
 #include "Phantom.Coroutines/task.h"
 #include "lifetime_tracker.h"
 #endif
-#include <string>
 
 namespace Phantom::Coroutines
 {

@@ -1,16 +1,17 @@
 #include <gtest/gtest.h>
+#if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
+import Phantom.Coroutines;
+import Phantom.Coroutines.Test.lifetime_tracker;
+#elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
+import Phantom.Coroutines.Test.lifetime_tracker;
+import Phantom.Coroutines.read_copy_update;
+#elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include <chrono>
 #include <optional>
 #include <shared_mutex>
 #include <thread>
-
-#if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
-import Phantom.Coroutines;
-import Phantom.Coroutines.Test.lifetime_tracker;
-#elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
-import Phantom.Coroutines.Test.lifetime_tracker;
-import Phantom.Coroutines.read_copy_update;
-#elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include "Phantom.Coroutines/read_copy_update.h"
 #include "lifetime_tracker.h"
 #endif

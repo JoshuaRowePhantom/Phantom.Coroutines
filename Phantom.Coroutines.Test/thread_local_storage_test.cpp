@@ -1,12 +1,13 @@
 #include <gtest/gtest.h>
-#include <thread>
-
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.Test.lifetime_tracker;
 import Phantom.Coroutines.thread_local_storage;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <thread>
 #include "Phantom.Coroutines/thread_local_storage.h"
 #include "lifetime_tracker.h"
 #endif
@@ -91,4 +92,3 @@ TEST(thread_local_storage_test, new_instances_get_new_values)
         ASSERT_EQ(get_from_thread_local_storage(threadLocalStorage), "world2");
     }
 }
-

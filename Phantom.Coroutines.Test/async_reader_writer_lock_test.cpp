@@ -1,8 +1,9 @@
 #include "async_test.h"
-#include <array>
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_reader_writer_lock;
 import Phantom.Coroutines.async_scope;
@@ -11,6 +12,7 @@ import Phantom.Coroutines.static_thread_pool;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <array>
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_reader_writer_lock.h"
 #include "Phantom.Coroutines/async_scope.h"

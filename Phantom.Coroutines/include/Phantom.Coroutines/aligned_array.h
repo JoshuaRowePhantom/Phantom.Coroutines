@@ -24,7 +24,7 @@ struct aligned_array
 {
     using value_type = T;
     using size_type = size_t;
-    using difference_type = ptrdiff_t;
+    using difference_type = std::ptrdiff_t;
     using reference = T&;
     using const_reference = const T&;
     using pointer = T*;
