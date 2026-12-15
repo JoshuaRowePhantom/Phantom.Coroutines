@@ -26,6 +26,12 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 
 if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    if(WIN32 AND CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
+        # Synthetic std BMIs inherit these options from their consumers.
+        # We need this because std.ixx otherwise produces a warning:
+        # modules\std.ixx(43,10): error G8996DDAE: '#include <filename>' attaches the declarations to the named module 'std', which is not usually intended; consider moving that directive before the module declaration [-Werror,-Winclude-angled-in-module-purview]
+        add_compile_options(-Wno-include-angled-in-module-purview)
+    endif()
     if(LINUX)
         add_compile_options(-stdlib=libc++)
         add_link_options(-stdlib=libc++ -latomic)
