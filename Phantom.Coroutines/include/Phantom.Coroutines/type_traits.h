@@ -170,7 +170,7 @@ auto tuple_extract_convertible_elements(
 )
 requires (std::tuple_size_v<Tuple> >= 0)
 {
-    auto applyToElement = [&]<size_t index>()
+    auto applyToElement = [&]<std::size_t index>()
     {
         using element_type = std::tuple_element_t<index, Tuple>;
         if constexpr (std::is_convertible_v<element_type, Type>)
@@ -185,7 +185,7 @@ requires (std::tuple_size_v<Tuple> >= 0)
             return std::tuple{};
         }
     };
-    auto applyToElements = [&]<size_t... indices>(
+    auto applyToElements = [&]<std::size_t... indices>(
         std::index_sequence<indices...>)
     {
         return std::tuple_cat(
@@ -276,7 +276,7 @@ struct tuple_element_index<
     std::enable_if_t<!tuple_has_element_v<Type, std::tuple<RemainingTypes...>>>
 >
 {
-    static const size_t value = 0;
+    static const std::size_t value = 0;
 };
 
 template<
@@ -292,7 +292,7 @@ struct tuple_element_index<
     decltype(tuple_element_index<Type, std::tuple<RemainingTypes...>>::value)>
 >
 {
-    static const size_t value =
+    static const std::size_t value =
         1
         +
         tuple_element_index<Type, std::tuple<RemainingTypes...>>::value;
@@ -302,7 +302,7 @@ PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Type,
     typename Tuple
-> constexpr size_t tuple_element_index_v = tuple_element_index<Type, Tuple>::value;
+> constexpr std::size_t tuple_element_index_v = tuple_element_index<Type, Tuple>::value;
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<

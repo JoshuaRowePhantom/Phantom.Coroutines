@@ -17,7 +17,7 @@ namespace Phantom::Coroutines::Test
 PHANTOM_COROUTINES_MODULE_EXPORT
 struct memory_tracker_data
 {
-    std::atomic<size_t> m_allocatedMemory = 0;
+    std::atomic<std::size_t> m_allocatedMemory = 0;
 };
 
 PHANTOM_COROUTINES_MODULE_EXPORT
@@ -28,13 +28,13 @@ class memory_tracker :
         = std::make_shared<memory_tracker_data>();
 
     // Inherited via memory_resource
-    virtual void* do_allocate(size_t _Bytes, size_t _Align) override
+    virtual void* do_allocate(std::size_t _Bytes, std::size_t _Align) override
     {
         m_trackerData->m_allocatedMemory += _Bytes;
         return std::pmr::get_default_resource()->allocate(_Bytes, _Align);
     }
 
-    virtual void do_deallocate(void* _Ptr, size_t _Bytes, size_t _Align) override
+    virtual void do_deallocate(void* _Ptr, std::size_t _Bytes, std::size_t _Align) override
     {
         m_trackerData->m_allocatedMemory -= _Bytes;
         return std::pmr::get_default_resource()->deallocate(_Ptr, _Bytes, _Align);
@@ -46,7 +46,7 @@ class memory_tracker :
     }
 
 public:
-    size_t allocated_memory() const
+    std::size_t allocated_memory() const
     {
         return m_trackerData->m_allocatedMemory;
     }

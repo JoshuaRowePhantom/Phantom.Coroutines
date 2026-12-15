@@ -91,7 +91,7 @@ public:
     using continuation_type = Policies::policy_type_t<policy.continuation_type>;
 
 private:
-    std::atomic<size_t> m_outstandingTasks = 1;
+    std::atomic<std::size_t> m_outstandingTasks = 1;
     continuation_type m_continuation;
     coroutine_handle<> m_coroutineToDestroy;
 

@@ -76,7 +76,7 @@ constexpr is_async_sequence_barrier_policy auto default_async_sequence_barrier_p
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    typename Value = size_t,
+    typename Value = std::size_t,
     typename Comparer = std::less<Value>,
     auto Policy = Policies::unspecified{}
 > class async_sequence_barrier
@@ -94,8 +94,8 @@ private:
     class awaiter;
     struct awaiter_heap_builder;
 
-    static constexpr size_t maximumAwaiterDegree = std::numeric_limits<size_t>::digits;
-    typedef size_t degree_type;
+    static constexpr std::size_t maximumAwaiterDegree = std::numeric_limits<std::size_t>::digits;
+    typedef std::size_t degree_type;
 
     bool is_published(
         Value lowestUnpublishedValue,
@@ -246,7 +246,7 @@ private:
             return &heap->m_siblingPointer;
         }
 
-        static size_t& degree(
+        static std::size_t& degree(
             awaiter* heap)
         {
             return heap->m_degree;
@@ -382,7 +382,7 @@ public:
         }
     {}
 
-    size_t publish(
+    std::size_t publish(
         this auto& self,
         value_type value
     ) noexcept

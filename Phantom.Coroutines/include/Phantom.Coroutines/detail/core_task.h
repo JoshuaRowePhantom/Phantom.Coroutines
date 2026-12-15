@@ -90,8 +90,8 @@ public:
         std::exception_ptr
     >;
 
-    static constexpr size_t result_index = 1;
-    static constexpr size_t exception_index = 2;
+    static constexpr std::size_t result_index = 1;
+    static constexpr std::size_t exception_index = 2;
 
     result_variant_type m_result;
 

@@ -86,8 +86,8 @@ public:
 private:
     struct state_type
     {
-        size_t m_waitingCount = 0;
-        size_t m_setCount = 0;
+        std::size_t m_waitingCount = 0;
+        std::size_t m_setCount = 0;
     };
 
     class awaiter;
@@ -103,7 +103,7 @@ private:
         double_wide_value<state_type> previousState
     )
     {
-        size_t fetchCount = 1;
+        std::size_t fetchCount = 1;
         awaiter* waitersToService = nullptr;
         awaiter** waitersToServiceTail = &waitersToService;
 
@@ -173,7 +173,7 @@ Resume_DecrementCounts_and_AdjustLists:
             // This concatenates the lists.
             *waitersToServiceTail = m_unservicedAwaiters;
 
-            for (size_t counter = 0; counter < fetchCount; ++counter)
+            for (std::size_t counter = 0; counter < fetchCount; ++counter)
             {
                 waitersToServiceTail = &m_unservicedAwaiters->m_nextAwaiter;
                 m_unservicedAwaiters = m_unservicedAwaiters->m_nextAwaiter;
@@ -360,7 +360,7 @@ public:
         m_state
         { {
             .m_waitingCount = 0,
-            .m_setCount = isSignalled ? size_t(1) : size_t(0),
+            .m_setCount = isSignalled ? std::size_t(1) : std::size_t(0),
         } }
     {
     }

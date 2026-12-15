@@ -26,16 +26,16 @@ class static_thread_pool
     ThreadPoolScheduler m_scheduler;
     std::stop_source m_stopSource;
     std::latch m_stopLatch;
-    size_t m_threadCount;
+    std::size_t m_threadCount;
 
 public:
     explicit static_thread_pool(
-        size_t threadCount = std::thread::hardware_concurrency()
+        std::size_t threadCount = std::thread::hardware_concurrency()
     ) : 
         m_threadCount(threadCount),
         m_stopLatch(threadCount)
     {
-        for (size_t threadCounter = 0; threadCounter < threadCount; threadCounter++)
+        for (std::size_t threadCounter = 0; threadCounter < threadCount; threadCounter++)
         {
             std::thread([&]
             {

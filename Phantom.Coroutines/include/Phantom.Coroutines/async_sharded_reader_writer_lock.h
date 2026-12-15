@@ -205,7 +205,7 @@ private:
 
         auto acquire_lock_operation(
             is_sharded auto& locks,
-            size_t shardIndex)
+            std::size_t shardIndex)
         {
             return get_shards(locks)[shardIndex].writer().scoped_lock_async();
         }
@@ -216,7 +216,7 @@ private:
                     std::declval<reader_writer_lock_shards&>(), 0));
 
         void resume_acquire_lock_operation(
-            size_t shardIndex,
+            std::size_t shardIndex,
             auto& operation
         )
         {
@@ -252,7 +252,7 @@ private:
 
         static auto acquire_lock_operation(
             is_sharded auto& locks,
-            size_t shardIndex)
+            std::size_t shardIndex)
         {
             return get_shards(locks)[shardIndex].writer().lock_async();
         }
@@ -260,7 +260,7 @@ private:
         using operation_type = decltype(acquire_lock_operation(std::declval<reader_writer_lock_shards&>(), 0));
 
         static void resume_acquire_lock_operation(
-            size_t /* shardIndex */,
+            std::size_t /* shardIndex */,
             auto& operation
         )
         {
@@ -288,7 +288,7 @@ private:
         async_sharded_reader_writer_lock& m_lock;
     
     private:
-        size_t m_lockIndex = 0;
+        std::size_t m_lockIndex = 0;
         direct_initialized_optional<operation_type> m_operation;
         continuation_type m_continuation;
 
@@ -427,12 +427,12 @@ public:
         [[nodiscard]] auto try_lock() noexcept
         {
             bool complete = false;
-            size_t lockIndex;
+            std::size_t lockIndex;
             detail::scope_guard guard = [&]()
             {
                 if (!complete)
                 {
-                    for (size_t unlockIndex = 0; unlockIndex < lockIndex; ++unlockIndex)
+                    for (std::size_t unlockIndex = 0; unlockIndex < lockIndex; ++unlockIndex)
                     {
                         get_shards(m_lock.m_locks)[unlockIndex].writer().unlock();
                     }

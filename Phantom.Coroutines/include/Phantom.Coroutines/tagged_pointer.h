@@ -18,7 +18,7 @@ namespace Phantom::Coroutines
 template<
     typename Value,
     unsigned short BitCount,
-    typename Tag = uintptr_t
+    typename Tag = std::uintptr_t
 > constexpr bool is_valid_tagged_pointer = 
     (
         BitCount < std::bit_width(alignof(Value))
@@ -37,7 +37,7 @@ PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Value,
     unsigned short BitCount,
-    typename Tag = uintptr_t
+    typename Tag = std::uintptr_t
 >
 class tagged_pointer
 {
@@ -47,19 +47,19 @@ class tagged_pointer
         Tag
     >);
 
-    static constexpr uintptr_t mask = (1 << BitCount) - 1;
+    static constexpr std::uintptr_t mask = (1 << BitCount) - 1;
 
-    uintptr_t m_value;
+    std::uintptr_t m_value;
 
     void assign(
         Value* value,
         Tag tag
     )
     {
-        assert((reinterpret_cast<uintptr_t>(value) & ~mask) == reinterpret_cast<uintptr_t>(value));
-        assert((static_cast<uintptr_t>(tag) & mask) == static_cast<uintptr_t>(tag));
+        assert((reinterpret_cast<std::uintptr_t>(value) & ~mask) == reinterpret_cast<std::uintptr_t>(value));
+        assert((static_cast<std::uintptr_t>(tag) & mask) == static_cast<std::uintptr_t>(tag));
 
-        m_value = reinterpret_cast<uintptr_t>(value) | static_cast<uintptr_t>(tag);
+        m_value = reinterpret_cast<std::uintptr_t>(value) | static_cast<std::uintptr_t>(tag);
     }
 
 public:

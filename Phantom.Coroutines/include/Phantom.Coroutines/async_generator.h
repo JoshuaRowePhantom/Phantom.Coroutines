@@ -114,7 +114,7 @@ template<
 > async_generator_yield_awaiter(coroutine_handle<Promise>) -> async_generator_yield_awaiter<Promise>;
 
 PHANTOM_COROUTINES_MODULE_EXPORT
-enum class async_generator_current_value_index : size_t
+enum class async_generator_current_value_index : std::size_t
 {
     // The iterator needs to be advanced,
     // or the underlying coroutine has completed.
@@ -187,13 +187,13 @@ public:
                 || std::is_rvalue_reference_v<Value&&>
             ))
         {
-            self.m_currentValue.template emplace<size_t(ValueRefIndex)>(
+            self.m_currentValue.template emplace<std::size_t(ValueRefIndex)>(
                 static_cast<std::add_lvalue_reference_t<value_type>>(
                     value));
         }
         else
         {
-            self.m_currentValue.template emplace<size_t(ValueIndex)>(
+            self.m_currentValue.template emplace<std::size_t(ValueIndex)>(
                 std::forward<Value>(value));
         }
 
@@ -264,7 +264,7 @@ public:
         auto continuation,
         auto&&... args)
     {
-        self.currentValue().template emplace<size_t(EmptyIndex)>(std::monostate {});
+        self.currentValue().template emplace<std::size_t(EmptyIndex)>(std::monostate {});
 
         return self.awaiter().await_suspend(
             continuation,
@@ -282,8 +282,8 @@ public:
             self.m_generator.handle()
             && 
             (
-                self.currentValue().index() == size_t(ValueRefIndex)
-                || self.currentValue().index() == size_t(ValueIndex)
+                self.currentValue().index() == std::size_t(ValueRefIndex)
+                || self.currentValue().index() == std::size_t(ValueIndex)
                 ))
         {
             return self.awaiter().get_result_value(
@@ -342,14 +342,14 @@ public:
     {}
 
     using value_type = typename promise_type::value_type;
-    typedef size_t difference_type;
+    typedef std::size_t difference_type;
     typedef std::add_lvalue_reference_t<value_type> reference;
     typedef std::input_iterator_tag iterator_category;
 
     auto operator++(
         this auto&& self)
     {
-        self.promise().m_currentValue.template emplace<size_t(EmptyIndex)>(std::monostate {});
+        self.promise().m_currentValue.template emplace<std::size_t(EmptyIndex)>(std::monostate {});
         return async_generator_increment_awaiter
         { 
             *self.m_generator,
@@ -358,13 +358,13 @@ public:
 
     reference operator*() const noexcept
     {
-        if (promise().m_currentValue.index() == size_t(ValueIndex))
+        if (promise().m_currentValue.index() == std::size_t(ValueIndex))
         {
-            return std::get<size_t(ValueIndex)>(
+            return std::get<std::size_t(ValueIndex)>(
                 promise().m_currentValue);
         }
 
-        return std::get<size_t(ValueRefIndex)>(
+        return std::get<std::size_t(ValueRefIndex)>(
             promise().m_currentValue);
     }
 
@@ -378,7 +378,7 @@ public:
     {
         return this->m_generator
             && this->m_generator->handle()
-            && this->promise().m_currentValue.index() != size_t(EmptyIndex);
+            && this->promise().m_currentValue.index() != std::size_t(EmptyIndex);
     }
 
     auto operator ==(

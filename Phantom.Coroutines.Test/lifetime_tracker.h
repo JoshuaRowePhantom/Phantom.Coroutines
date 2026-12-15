@@ -16,15 +16,15 @@ PHANTOM_COROUTINES_MODULE_EXPORT
 class lifetime_statistics
 {
 public:
-    size_t construction_count = 0;
-    size_t copy_construction_count = 0;
-    size_t move_construction_count = 0;
-    size_t destruction_count = 0;
-    size_t replace_count = 0;
-    size_t copy_count = 0;
-    size_t move_into_count = 0;
-    size_t move_from_count = 0;
-    size_t instance_count = 0;
+    std::size_t construction_count = 0;
+    std::size_t copy_construction_count = 0;
+    std::size_t move_construction_count = 0;
+    std::size_t destruction_count = 0;
+    std::size_t replace_count = 0;
+    std::size_t copy_count = 0;
+    std::size_t move_into_count = 0;
+    std::size_t move_from_count = 0;
+    std::size_t instance_count = 0;
     bool used_after_move = false;
 
     inline lifetime_tracker tracker();

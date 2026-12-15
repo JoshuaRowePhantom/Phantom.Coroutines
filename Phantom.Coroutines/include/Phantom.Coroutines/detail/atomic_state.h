@@ -97,7 +97,7 @@ template<
     typename TPointedToValue
 > struct StateSetTraits<TPointedToValue*, void*>
 {
-    static constexpr size_t align_of()
+    static constexpr std::size_t align_of()
     {
         return alignof(TPointedToValue);
     }
@@ -123,9 +123,9 @@ template<
     typename TPromise
 > struct StateSetTraits<coroutine_handle<TPromise>, void*>
 {
-    static constexpr size_t align_of()
+    static constexpr std::size_t align_of()
     {
-        return sizeof(uintptr_t);
+        return sizeof(std::uintptr_t);
     }
 
     static constexpr void* to_representation(
@@ -197,16 +197,16 @@ protected:
 template<
     typename TRepresentation,
     typename TStateSet,
-    size_t StateSetIndex,
-    size_t StateSetSize
+    std::size_t StateSetIndex,
+    std::size_t StateSetSize
 > class StateSetHandler;
 
 template<
     typename TLabel,
     typename TStateSetType,
     template <typename, typename> typename TStateSetTraits,
-    size_t StateSetIndex,
-    size_t StateSetSize
+    std::size_t StateSetIndex,
+    std::size_t StateSetSize
 > class StateSetHandler<
     void*,
     StateSet<
@@ -218,8 +218,8 @@ template<
     StateSetSize
 >
 {
-    static const uintptr_t c_StateSetIndex = StateSetIndex;
-    static const uintptr_t c_StateSetIndexPointerMask = (1 << (std::bit_width(StateSetSize) - 1)) - 1;
+    static const std::uintptr_t c_StateSetIndex = StateSetIndex;
+    static const std::uintptr_t c_StateSetIndexPointerMask = (1 << (std::bit_width(StateSetSize) - 1)) - 1;
     typedef TStateSetTraits<TStateSetType, void*> state_set_traits;
 
     static_assert(
@@ -237,7 +237,7 @@ protected:
         void* representation,
         atomic_state_handler_tag<TLabel>)
     {
-        return (reinterpret_cast<uintptr_t>(representation) & c_StateSetIndexPointerMask) == c_StateSetIndex;
+        return (reinterpret_cast<std::uintptr_t>(representation) & c_StateSetIndexPointerMask) == c_StateSetIndex;
     }
 
     static void* to_representation(
@@ -258,7 +258,7 @@ protected:
         auto statePointer = state_set_traits::to_representation(
             state);
         
-        auto stateUint = reinterpret_cast<uintptr_t>(
+        auto stateUint = reinterpret_cast<std::uintptr_t>(
             statePointer);
         
         // Can only pass aligned pointers to StateSetHandle!
@@ -280,7 +280,7 @@ protected:
         atomic_state_handler_tag<TLabel>
     )
     {
-        auto stateUintWithSetNumber = reinterpret_cast<uintptr_t>(
+        auto stateUintWithSetNumber = reinterpret_cast<std::uintptr_t>(
             representation);
 
         // Can't convert wrong representation type to value!
@@ -346,14 +346,14 @@ template<
     typename... StateTypes,
     typename... SingletonStateTypes,
     typename... StateSetTypes,
-    size_t... StateSetIndices
+    std::size_t... StateSetIndices
 >
 class BasicAtomicStateHandlers<
     TRepresentation,
     std::tuple<StateTypes...>,
     std::tuple<SingletonStateTypes...>,
     std::tuple<StateSetTypes...>,
-    std::integer_sequence<size_t, StateSetIndices...>
+    std::integer_sequence<std::size_t, StateSetIndices...>
 >
     :
     public SingletonStateHandler<

@@ -38,6 +38,8 @@ Available presets (defined in `CMakePresets.json`):
 
 `CMakeUserPresets.json` provides `*-local` variants of the Clang presets that hard-code local compiler paths. Copy and adapt as needed for your machine.
 
+For WSL with Clang 23, the Linux local presets can override the compilers to `clang-23`/`clang++-23`, select `VCPKG_TARGET_TRIPLET=x64-linux-clang-libcxx-23`, and set `CMAKE_CXX_FLAGS=-stdlib=libc++` so standard-library module discovery uses libc++ from the start. Install matching libc++ and libc++abi development packages alongside Clang and its dependency scanner. The shared Linux presets continue to use Clang 21.
+
 ## Build
 
 ```

@@ -96,7 +96,7 @@ private:
         write
     };
 
-    enum QueueState : uintptr_t
+    enum QueueState : std::uintptr_t
     {
         NotResuming_NoPending = 0,
         NotResuming_HasPending = 1,
@@ -118,10 +118,10 @@ private:
     struct state
     {
         tagged_pointer<operation_node, 2, QueueState> m_queue = { nullptr, NotResuming_NoPending };
-        intptr_t m_readerLockCount = 0;
+        std::intptr_t m_readerLockCount = 0;
     };
 
-    static constexpr intptr_t WriteLockAcquiredLockCount = intptr_t(-1);
+    static constexpr std::intptr_t WriteLockAcquiredLockCount = std::intptr_t(-1);
 
     double_wide_atomic<double_wide_value<state>> m_state;
     operation_node* m_pending = nullptr;
@@ -221,12 +221,12 @@ private:
     };
 
     void unlock(
-        intptr_t readerCountChange)
+        std::intptr_t readerCountChange)
     {
         double_wide_value previousState = m_state.load_inconsistent();
         QueueState previousQueueState;
         operation_node* queue;
-        intptr_t readerCount;
+        std::intptr_t readerCount;
         bool resumeLocks;
 
         double_wide_value resumingState{ state{} };
@@ -261,7 +261,7 @@ private:
             return;
         }
 
-        intptr_t locksToResumeCount = 0;
+        std::intptr_t locksToResumeCount = 0;
         operation_node* locksToResume = nullptr;
         operation_node* lastLockToResume = nullptr;
 

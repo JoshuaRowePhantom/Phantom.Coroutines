@@ -20,7 +20,7 @@ requires std::is_trivially_copyable_v<Value>
 class sequence_lock
 {
 public:
-    using sequence_number = size_t;
+    using sequence_number = std::size_t;
 
 private:
     // m_sequenceNumber & 0x1 implies the value is in the process of being updated
@@ -79,7 +79,7 @@ public:
     // Read the underlying value consistently.
     Value read() const noexcept
     {
-        size_t expectedSequenceNumber;
+        std::size_t expectedSequenceNumber;
         return read(expectedSequenceNumber);
     }
 
@@ -124,7 +124,7 @@ public:
         const Value& value
     ) noexcept
     {
-        size_t expectedSequenceNumber;
+        std::size_t expectedSequenceNumber;
 
         expectedSequenceNumber = m_sequenceNumber.load(std::memory_order_relaxed);
         while ((expectedSequenceNumber & 0x3)

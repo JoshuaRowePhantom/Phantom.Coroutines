@@ -23,7 +23,7 @@ template<
 > concept is_fibonacci_heap_builder = requires(
     std::decay_t<Builder> builder,
     typename std::decay_t<Builder>::heap_type node,
-    size_t degree)
+    std::size_t degree)
 {
     { builder.precedes(node, node) } -> std::convertible_to<bool>;
     { builder.is_empty(node) } -> std::convertible_to<bool>;
@@ -31,7 +31,7 @@ template<
     { builder.child(node) } -> std::convertible_to<typename std::decay_t<Builder>::heap_type*>;
     { builder.sibling(node) } -> std::convertible_to<typename std::decay_t<Builder>::heap_type*>;
     builder.degree(node) = degree;
-    { builder.degree(node) } -> std::convertible_to<size_t>;
+    { builder.degree(node) } -> std::convertible_to<std::size_t>;
     std::swap(node, node);
 };
 
@@ -44,7 +44,7 @@ public:
     using heap_type = HeapType;
 
 private:
-    static constexpr size_t fibonacci_heap_maximum_degree = std::numeric_limits<size_t>::digits;
+    static constexpr std::size_t fibonacci_heap_maximum_degree = std::numeric_limits<std::size_t>::digits;
 
     using fibonacci_heap_buffer = std::array<
         heap_type,
@@ -122,7 +122,7 @@ private:
     {
         // A canonical fibonacci heap head should have 1 child of each degree smaller than itself.
         // Start with all degrees present >= than the degree of the heap.
-        size_t degreesPresent = std::numeric_limits<size_t>::max() & ~((1 << (self.degree(heap))) - 1);
+        std::size_t degreesPresent = std::numeric_limits<std::size_t>::max() & ~((1 << (self.degree(heap))) - 1);
 
         // We iterate through the list using two pointers, one that moves at twice the speed of the other,
         // in order to detect cycles in the list.
@@ -137,7 +137,7 @@ private:
                 return false;
             }
 
-            size_t childDegreeMask = 1ULL << self.degree(child);
+            std::size_t childDegreeMask = 1ULL << self.degree(child);
             if (degreesPresent & childDegreeMask)
             {
                 return false;
@@ -169,7 +169,7 @@ private:
             }
         }
 
-        if (degreesPresent != std::numeric_limits<size_t>::max())
+        if (degreesPresent != std::numeric_limits<std::size_t>::max())
         {
             return false;
         }
@@ -245,7 +245,7 @@ public:
         const heap_type& heap
     )
     {
-        size_t degreesPresent = 0;
+        std::size_t degreesPresent = 0;
         // There should be no duplicate roots of the same degree,
         // each root should be a canonical heap.
         // Checking for duplicate nodes of a given degree implicitly
@@ -259,7 +259,7 @@ public:
                 return false;
             }
 
-            size_t degreeMask = 1ULL << self.degree(root);
+            std::size_t degreeMask = 1ULL << self.degree(root);
             if (degreesPresent & degreeMask)
             {
                 return false;

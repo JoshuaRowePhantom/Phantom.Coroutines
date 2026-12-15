@@ -441,8 +441,8 @@ template<
     using result_variant_member_type = typename variant_result::result_variant_member_type;
     using variant_type = typename variant_result::variant_type;
     
-    static constexpr size_t result_index = 1;
-    static constexpr size_t exception_index = 2;
+    static constexpr std::size_t result_index = 1;
+    static constexpr std::size_t exception_index = 2;
 
     variant_type m_result;
 
@@ -534,7 +534,7 @@ template<
     using result_variant_member_type = typename variant_result::result_variant_member_type;
     using variant_type = typename variant_result::variant_type;
 
-    static constexpr size_t result_index = 1;
+    static constexpr std::size_t result_index = 1;
 
     variant_type m_result;
     coroutine_handle<CallingPromise> m_continuation;

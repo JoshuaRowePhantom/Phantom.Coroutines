@@ -417,13 +417,13 @@ private:
     >;
 
     variant_type m_resultVariant;
-    static constexpr size_t ResultIndex = 1;
-    static constexpr size_t ExceptionIndex = 2;
+    static constexpr std::size_t ResultIndex = 1;
+    static constexpr std::size_t ExceptionIndex = 2;
 
     // We start with a reference count of 1: 
     // one for the initial reference count of the
     // shared_task returned by get_return_object.
-    std::atomic<size_t> m_referenceCount = 1;
+    std::atomic<std::size_t> m_referenceCount = 1;
 
     void acquire_reference(
         this auto& self
