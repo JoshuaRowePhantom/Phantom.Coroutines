@@ -1,10 +1,12 @@
-#include <optional>
 #include <gtest/gtest.h>
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.reusable_consecutive_global_id;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <optional>
 #include "Phantom.Coroutines/reusable_consecutive_global_id.h"
 #endif
 

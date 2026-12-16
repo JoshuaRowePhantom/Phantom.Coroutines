@@ -6,6 +6,7 @@ import Phantom.Coroutines;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_scope;
 import Phantom.Coroutines.async_sequence_barrier;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.reusable_task;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
@@ -13,12 +14,36 @@ import Phantom.Coroutines.task;
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"
 #include "Phantom.Coroutines/async_sequence_barrier.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/reusable_task.h"
 #include "Phantom.Coroutines/sync_wait.h"
 #include "Phantom.Coroutines/task.h"
 #endif
 
 using namespace Phantom::Coroutines;
+
+static_assert(
+    default_async_scope_policy == async_scope_policy
+    {
+        .cancellation = await_is_not_cancellable{},
+        .continuation_type = default_continuation_type{},
+        .awaiter_cardinality = single_awaiter{},
+        .await_result_on_destruction = fail_on_destroy_with_awaiters{},
+        .use_after_join = fail_on_use_after_join{},
+    }
+);
+
+static_assert(
+    default_async_scope_policy + async_scope_policy{} == default_async_scope_policy
+);
+
+static_assert(
+    async_scope<>::policy == default_async_scope_policy
+);
+
+static_assert(
+    async_scope<async_scope_policy{}>::policy == default_async_scope_policy
+);
 
 TEST(async_scope_test, Joining_empty_completes_immediately)
 {

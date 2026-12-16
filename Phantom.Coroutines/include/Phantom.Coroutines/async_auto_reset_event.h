@@ -15,54 +15,79 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
-{
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    is_concrete_policy<await_is_not_cancellable> AwaitCancellationPolicy,
-    is_continuation Continuation,
-    is_awaiter_cardinality_policy AwaiterCardinalityPolicy,
-    is_await_result_on_destruction_policy AwaitResultOnDestructionPolicy
+    typename Cancellation = Policies::unspecified,
+    typename Cardinality = Policies::unspecified,
+    typename Continuation = Policies::unspecified,
+    typename AwaitResultOnDestruction = Policies::unspecified
 >
-class basic_async_auto_reset_event;
+struct async_auto_reset_event_policy : Policies::policy
+{
+    Cancellation cancellation;
+    Cardinality awaiter_cardinality;
+    Continuation continuation_type;
+    AwaitResultOnDestruction await_result_on_destruction;
+
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::async_auto_reset_event_policy
+        {
+            .cancellation = cancellation + other.cancellation,
+            .awaiter_cardinality = awaiter_cardinality + other.awaiter_cardinality,
+            .continuation_type = continuation_type + other.continuation_type,
+            .await_result_on_destruction = await_result_on_destruction + other.await_result_on_destruction,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_auto_reset_event_policy& lhs,
+        const async_auto_reset_event_policy& rhs
+        ) = default;
+};
+
 
 PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename T
-> concept is_async_auto_reset_event_policy =
-is_concrete_policy<T, await_is_not_cancellable>
-// Technically, we have no special support for failing on destroy with awaiters yet,
-// but the user-visible functionality is identical to noop in release builds.
-|| is_concrete_policy<T, noop_on_destroy>
-|| is_concrete_policy<T, fail_on_destroy_with_awaiters>
+template<typename Policy>
+concept is_async_auto_reset_event_policy =
+is_concrete_policy<decltype(Policy::cancellation), await_is_not_cancellable>
 // Technically, we have no special support for single awaiters yet,
 // but the user-visible functionality is identical to multi awaiters.
-|| is_awaiter_cardinality_policy<T>
-|| is_continuation_type_policy<T>;
-
+&& is_awaiter_cardinality_policy<decltype(Policy::awaiter_cardinality)>
+&& is_continuation_type_policy<decltype(Policy::continuation_type)>
+&& (
+    // Technically, we have no special support for failing on destroy with awaiters yet,
+    // but the user-visible functionality is identical to noop in release builds.
+    is_concrete_policy<decltype(Policy::await_result_on_destruction), noop_on_destroy>
+    || is_concrete_policy<decltype(Policy::await_result_on_destruction), fail_on_destroy_with_awaiters>
+);
 PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    is_async_auto_reset_event_policy ... Policy
-> using async_auto_reset_event = basic_async_auto_reset_event<
-    select_await_cancellation_policy<Policy..., await_is_not_cancellable>,
-    select_continuation_type<Policy..., default_continuation_type>,
-    select_awaiter_cardinality_policy<Policy..., multiple_awaiters>,
-    select_await_result_on_destruction_policy<Policy..., noop_on_destroy>
->;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    is_concrete_policy<await_is_not_cancellable> AwaitCancellationPolicy,
-    is_continuation Continuation,
-    is_awaiter_cardinality_policy AwaiterCardinalityPolicy,
-    is_await_result_on_destruction_policy AwaitResultOnDestructionPolicy
-> class basic_async_auto_reset_event
+constexpr is_async_auto_reset_event_policy auto default_async_auto_reset_event_policy = async_auto_reset_event_policy
 {
+    .cancellation = await_is_not_cancellable{},
+    .awaiter_cardinality = multiple_awaiters{},
+    .continuation_type = default_continuation_type{},
+    .await_result_on_destruction = noop_on_destroy{},
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    auto Policy = Policies::unspecified{}
+> class async_auto_reset_event : Policies::policy_consumer
+{
+public:
+    static constexpr is_async_auto_reset_event_policy auto policy = default_async_auto_reset_event_policy + Policy;
+    using continuation_type = policy_type_t<policy.continuation_type>;
+
+private:
     struct state_type
     {
-        size_t m_waitingCount = 0;
-        size_t m_setCount = 0;
+        std::size_t m_waitingCount = 0;
+        std::size_t m_setCount = 0;
     };
 
     class awaiter;
@@ -78,7 +103,7 @@ template<
         double_wide_value<state_type> previousState
     )
     {
-        size_t fetchCount = 1;
+        std::size_t fetchCount = 1;
         awaiter* waitersToService = nullptr;
         awaiter** waitersToServiceTail = &waitersToService;
 
@@ -148,7 +173,7 @@ Resume_DecrementCounts_and_AdjustLists:
             // This concatenates the lists.
             *waitersToServiceTail = m_unservicedAwaiters;
 
-            for (size_t counter = 0; counter < fetchCount; ++counter)
+            for (std::size_t counter = 0; counter < fetchCount; ++counter)
             {
                 waitersToServiceTail = &m_unservicedAwaiters->m_nextAwaiter;
                 m_unservicedAwaiters = m_unservicedAwaiters->m_nextAwaiter;
@@ -210,19 +235,19 @@ end procedure;
     // This class follows the algorithm in AutoResetEvent_v2.tla
     class awaiter
     {
-        friend class basic_async_auto_reset_event;
+        friend class async_auto_reset_event;
 
         union
         {
             awaiter* m_nextAwaiter;
-            basic_async_auto_reset_event* m_event;
+            async_auto_reset_event* m_event;
         };
 
-        Continuation m_continuation;
+        continuation_type m_continuation;
         std::atomic<char> m_referenceCount = 2;
 
         awaiter(
-            basic_async_auto_reset_event* event
+            async_auto_reset_event* event
         ) :
             m_event{ event }
         {}
@@ -256,7 +281,7 @@ end procedure;
         
         bool
             await_suspend(
-            Continuation continuation
+                continuation_type continuation
         ) noexcept
         {
             // We replace m_event with an awaiter pointer in this method,
@@ -328,14 +353,14 @@ Listen_IncrementWaiterCount:
     };
 
 public:
-    basic_async_auto_reset_event(
+    async_auto_reset_event(
         bool isSignalled = false
         )
         :
         m_state
         { {
             .m_waitingCount = 0,
-            .m_setCount = isSignalled ? size_t(1) : size_t(0),
+            .m_setCount = isSignalled ? std::size_t(1) : std::size_t(0),
         } }
     {
     }
@@ -405,12 +430,9 @@ public:
 
     awaiter operator co_await() const noexcept
     {
-        return awaiter{ const_cast<basic_async_auto_reset_event*>(this) };
+        return awaiter{ const_cast<async_auto_reset_event*>(this) };
     }
 };
 
-}
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::async_auto_reset_event;
-}
+} // namespace Phantom::Coroutines
 #endif

@@ -17,14 +17,20 @@ shared_task<> DoSomethingThatDoesntReturnAnything() { co_return; }
 ```
 
 
-## ```shared_task<typename Result = void>```
+## ```shared_task<typename Result = void, auto Policy = Policies::unspecified{}>```
 
-```shared_task<Result>``` is an alias for ```basic_shared_task<shared_task_promise<Result>>```. 
+```shared_task<Result, Policy>``` is an alias for ```basic_shared_task<shared_task_promise<Result, Policy>>```.
 
-## [```shared_task_promise<typename Result, is_shared_task_promise_policy Policies...>```](#shared_task_promise)
+## [```shared_task_promise<typename Result, auto Policy = Policies::unspecified{}>```](#shared_task_promise)
 
 This alias template provides a ```basic_shared_task_promise``` with the requested
 policies applied.
+
+The effective policy is ```default_shared_task_policy + Policy``` and is exposed
+as ```shared_task<...>::policy``` and ```shared_task_promise<...>::policy```.
+```shared_task_policy``` supports only ```continuation_type```, defaulting to
+```continuation_type<coroutine_handle<>>{}```. An empty ```shared_task_policy{}```
+retains this default.
 
 ## ```basic_shared_task<typename Promise>```
 
@@ -50,10 +56,12 @@ class other_promise{};
 template<typename Result = void>
 using waited_on_by_other_promise_task_type 
 = 
-basic_shared_task<
-    shared_task_promise<
-        continuation_type<std::coroutine_handle<other_promise>>
-    >
+shared_task<
+    Result,
+    shared_task_policy
+    {
+        .continuation_type = continuation_type<std::coroutine_handle<other_promise>>{},
+    }
 >;
 ```
 
@@ -72,4 +80,3 @@ waited_on_by_other_promise_task_type<int> MyFunction()
 ### Extension
 
 ```shared_task<>``` is backed by the extension mechanisms in []```extensible_promise.h```](extensible_promise.md).
-

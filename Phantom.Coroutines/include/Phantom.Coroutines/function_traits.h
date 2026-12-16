@@ -21,7 +21,6 @@ struct function_traits
 };
 
 // Handle pointers to functions
-PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Function
 >
@@ -68,7 +67,6 @@ struct function_traits<
 #define PHANTOM_COROUTINE_FUNCTION_TRAITS_RVALUE_REF_QUALIFIED_VALUE_rvalue true
 
 #define PHANTOM_COROUTINE_FUNCTION_TRAITS_VARIATION(const_keyword, volatile_keyword, noexcept_keyword, ref_token) \
-    PHANTOM_COROUTINES_MODULE_EXPORT \
     template< \
         typename ReturnType, \
         typename... Args \
@@ -78,8 +76,8 @@ struct function_traits<
     { \
         using return_type = ReturnType; \
         using arguments_tuple_type = std::tuple<Args...>; \
-        static constexpr size_t arity = sizeof...(Args); \
-        template<size_t Index> \
+        static constexpr std::size_t arity = sizeof...(Args); \
+        template<std::size_t Index> \
         requires (Index < arity) \
         using argument_type = typename std::tuple_element<Index, arguments_tuple_type>::type; \
         static constexpr bool is_const = PHANTOM_COROUTINE_FUNCTION_TRAITS_CONST_VALUE_##const_keyword; \

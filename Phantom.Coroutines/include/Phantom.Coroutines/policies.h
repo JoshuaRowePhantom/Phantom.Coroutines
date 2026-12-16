@@ -2,6 +2,7 @@
 #define PHANTOM_COROUTINES_INCLUDE_POLICIES_H
 #ifndef PHANTOM_COROUTINES_COMPILING_MODULES
 #include<concepts>
+#include<type_traits>
 #include "detail/config_macros.h"
 #include "type_traits.h"
 #endif
@@ -12,8 +13,281 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 namespace Phantom::Coroutines
 {
 
+namespace Policies
+{
+
+// This namespace defines the policy framework used to configure behaviors of coroutine primtiives.
+//
+// A primitive declares a policy template type:
+//      template <...> struct primitive_policy : policy
+// 
+// A primitive declares a default policy value:
+//      constexpr auto default_primitive_policy = primitive_policy<...>{ .value1 = ...; .value2 = ...; };
+// 
+// Such a type is expected to declare an operator+ that combines two primitive_policy values into one
+// using the Combine() primitive.
+//
+// The primitive itself should accept a template parameter value,
+// combine it with its own defaults:
+// 
+// template<auto Policy = default_primitive_policy>
+// struct primitive : policy_consumer<Policy, default_primitive_policy>
+// {
+//     static constexpr auto policy = default_primitive_policy + Policy;
+//     // Use the policy.
+// };
+// 
+
+// Represent a type as a value.
+// This is used to provide data that cannot be used directly as a value,
+// such as a type used for other purposes instead of 
 PHANTOM_COROUTINES_MODULE_EXPORT
-struct concrete_policy {};
+template<
+    typename T
+> struct policy_type;
+
+// Discern if a type is a policy_type<T> instance
+template<
+    typename T
+> constexpr bool is_policy_type_v = false;
+
+template<
+    typename T
+> requires std::derived_from<T, policy_type<typename T::type>>
+constexpr bool is_policy_type_v<T> = true;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename T
+>
+concept is_policy_type = is_policy_type_v<T>;
+// Given a policy_type value, extract the type it refers to.
+// For example, policy_type_t<policy_type<int>{}> is int.
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    auto PolicyType
+>
+using policy_type_t = typename decltype(PolicyType)::type;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+struct unspecified;
+
+// Used to disambiguate operator+ overloads.
+// Policies should use the syntax:
+// 
+//  constexpr auto operator+(
+//      Policies::is_specified auto other
+//  ) const
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename T
+> concept is_unspecified = std::same_as<unspecified, std::remove_cvref_t<T>>;
+
+// Used to disambiguate operator+ overloads.
+// Policies should use the syntax:
+// 
+//  constexpr auto operator+(
+//      Policies::is_specified auto other
+//  ) const
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename T
+> concept is_specified = !is_unspecified<T>;
+
+// Represent an unspecified value in a policy template.
+// This is used as a placeholder so that users need not specify
+// every value in a policy.
+PHANTOM_COROUTINES_MODULE_EXPORT
+struct unspecified
+{
+    // Combining an unspecified value with a specified value always produces the specified value
+    friend constexpr auto operator+(
+        const unspecified&,
+        const is_specified auto& other
+        )
+    {
+        return other;
+    }
+
+    friend constexpr auto operator+(
+        const is_specified auto& other,
+        const unspecified&
+        )
+    {
+        return other;
+    }
+
+    friend constexpr auto operator+(
+        const unspecified&,
+        const unspecified&
+        )
+    {
+        return unspecified{};
+    }
+
+    friend constexpr auto operator==(
+        const unspecified&,
+        const unspecified&
+        )
+    {
+        return true;
+    }
+
+    friend constexpr auto operator!=(
+        const unspecified&,
+        const unspecified&
+        )
+    {
+        return false;
+    }
+
+    friend constexpr auto operator==(
+        const auto& other,
+        const unspecified&
+        )
+    {
+        return false;
+    }
+
+
+    friend constexpr auto operator==(
+        const unspecified&,
+        const auto& other
+        )
+    {
+        return false;
+    }
+
+    friend constexpr auto operator!=(
+        const auto& other,
+        const unspecified&
+        )
+    {
+        return true;
+    }
+
+
+    friend constexpr auto operator!=(
+        const unspecified&,
+        const auto& other
+        )
+    {
+        return true;
+    }
+};
+
+// Base class for policy objects, used to inherit default operators.
+PHANTOM_COROUTINES_MODULE_EXPORT
+struct policy
+{
+    using unspecified = Policies::unspecified;
+
+    template<
+        typename T
+    > using policy_type = Policies::policy_type<T>;
+
+    template<
+        auto V
+    >
+    using policy_type_t = Policies::policy_type_t<V>;
+
+    friend constexpr bool operator==(
+        const policy&,
+        const policy&
+        ) = default;
+
+    template<
+        std::derived_from<policy> Left,
+        std::derived_from<policy> Right
+    >
+    friend constexpr bool operator==(
+        const Left&,
+        const Right&
+        )
+        requires (!std::same_as<Left, Right>)
+    {
+        return false;
+    }
+
+    template<
+        std::derived_from<policy> Left,
+        std::derived_from<policy> Right
+    >
+    friend constexpr bool operator!=(
+        const Left&,
+        const Right&
+        )
+        requires (!std::same_as<Left, Right>)
+    {
+        return true;
+    }
+
+    // For policy-derived types that do not provide their own operator+,
+    // this combines them by choosing the right-most value.
+    template<
+        std::derived_from<policy> Left,
+        std::derived_from<policy> Right
+    >
+        requires (!requires (Left left, Right right)
+    {
+        left.operator+(right);
+    })
+    friend constexpr auto operator+(
+        const Left&,
+        const Right& right
+        )
+    {
+        return right;
+    }
+};
+
+// Represent a type as a value.
+// This is used to provide data that cannot be used directly as a value,
+// such as a type used for other purposes instead of 
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename T
+> struct policy_type : std::type_identity<T>, policy
+{
+    // Compare two policy_type values for equality.
+    // For example, policy_type<int>{} == policy_type<int>{} is true,
+    // but policy_type<int>{} == policy_type<float>{} is false.
+    template<
+        typename U
+    >
+    friend constexpr bool operator==(
+        const policy_type&,
+        const policy_type<U>&
+        )
+    {
+        return std::is_same_v<T, U>;
+    }
+};
+
+// Base class for policy consumers, used to inherit utility names.
+// policy_consumer-derived classes are expected to declare a public static constexpr auto policy value, 
+// which is the result of combining the default policy with the user-specified policy.
+PHANTOM_COROUTINES_MODULE_EXPORT
+struct policy_consumer
+{
+    template<
+        auto V
+    >
+    using policy_type_t = Policies::policy_type_t<V>;
+
+    static constexpr auto policies(
+        const auto&... policyValues)
+    {
+        return (policyValues + ...);
+    }
+};
+
+}
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+struct concrete_policy : Policies::policy
+{
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
@@ -169,7 +443,6 @@ template<
 {
     using type = T;
 };
-
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 using default_continuation_type = continuation_type<coroutine_handle<>>;

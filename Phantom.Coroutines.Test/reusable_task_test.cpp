@@ -1,37 +1,80 @@
-#include <string>
-#include <type_traits>
 #include <gtest/gtest.h>
+#include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 import Phantom.Coroutines.Test.lifetime_tracker;
 import Phantom.Coroutines.Test.pmr_task;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_auto_reset_event;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_scope;
 import Phantom.Coroutines.coroutine;
 import Phantom.Coroutines.extensible_promise;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.reusable_task;
 import Phantom.Coroutines.suspend_result;
 import Phantom.Coroutines.type_traits;
 import Phantom.Coroutines.Test.lifetime_tracker;
 import Phantom.Coroutines.Test.pmr_task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <string>
+#include <type_traits>
 #include "Phantom.Coroutines/detail/coroutine.h"
 #include "Phantom.Coroutines/async_auto_reset_event.h"
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"
 #include "Phantom.Coroutines/extensible_promise.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/type_traits.h"
 #include "Phantom.Coroutines/reusable_task.h"
 #include "Phantom.Coroutines/suspend_result.h"
 #include "lifetime_tracker.h"
 #include "pmr_task.h"
 #endif
-#include "async_test.h"
 
 using namespace Phantom::Coroutines;
 using namespace Phantom::Coroutines::detail;
+
+static_assert(default_reusable_task_policy == reusable_task_policy
+{
+    .cancellation = await_is_not_cancellable{},
+    .continuation_type = default_continuation_type{},
+    .awaiter_cardinality = single_awaiter{},
+    .await_result_on_destruction = noop_on_destroy{},
+});
+static_assert(default_reusable_task_policy + reusable_task_policy{} == default_reusable_task_policy);
+static_assert(reusable_task<>::policy == default_reusable_task_policy);
+static_assert(reusable_task<void, reusable_task_policy{}>::policy == default_reusable_task_policy);
+static_assert(reusable_task_promise<void>::policy == default_reusable_task_policy);
+static_assert(reusable_task_promise<void, reusable_task_policy{}>::policy == default_reusable_task_policy);
+static_assert(std::same_as<reusable_task_promise<void>::continuation_type, coroutine_handle<>>);
+constexpr auto typed_reusable_task_policy = reusable_task_policy
+{
+    .continuation_type = continuation_type<coroutine_handle<reusable_task_promise<void>>>{},
+};
+static_assert(reusable_task<void, typed_reusable_task_policy>::policy ==
+    default_reusable_task_policy + typed_reusable_task_policy);
+static_assert(std::same_as<reusable_task_promise<void, typed_reusable_task_policy>::continuation_type,
+    coroutine_handle<reusable_task_promise<void>>>);
+static_assert(default_reusable_task_policy + typed_reusable_task_policy + reusable_task_policy{} ==
+    default_reusable_task_policy + typed_reusable_task_policy);
+static_assert(default_reusable_task_policy + typed_reusable_task_policy + default_reusable_task_policy ==
+    default_reusable_task_policy);
+static_assert(!is_reusable_task_policy<reusable_task_policy<>>);
+static_assert(!is_reusable_task_policy<decltype(default_reusable_task_policy + reusable_task_policy
+{
+    .cancellation = await_is_cancellable{},
+})>);
+static_assert(!is_reusable_task_policy<decltype(default_reusable_task_policy + reusable_task_policy
+{
+    .awaiter_cardinality = multiple_awaiters{},
+})>);
+static_assert(!is_reusable_task_policy<decltype(default_reusable_task_policy + reusable_task_policy
+{
+    .await_result_on_destruction = throw_on_destroy{},
+})>);
 
 static_assert(!std::is_copy_constructible_v<reusable_task<>>);
 static_assert(!std::is_copy_assignable_v<reusable_task<>>);

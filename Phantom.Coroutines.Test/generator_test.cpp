@@ -1,15 +1,17 @@
 #include <gtest/gtest.h>
+#if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
+import Phantom.Coroutines;
+import Phantom.Coroutines.Test.lifetime_tracker;
+#elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
+import Phantom.Coroutines.generator;
+import Phantom.Coroutines.Test.lifetime_tracker;
+#elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include <coroutine>
 #include <optional>
 #include <string>
 #include <vector>
-#if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
-import Phantom.Coroutines;
-import Phantom.Coroutines.Test.lifetime_tracker;
-#elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
-import Phantom.Coroutines.generator;
-import Phantom.Coroutines.Test.lifetime_tracker;
-#elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include "Phantom.Coroutines/generator.h"
 #include "lifetime_tracker.h"
 #endif

@@ -1,10 +1,13 @@
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_scope;
 import Phantom.Coroutines.async_sequence_barrier;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.shared_task;
 import Phantom.Coroutines.static_thread_pool;
 import Phantom.Coroutines.suspend_result;
@@ -12,9 +15,11 @@ import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.type_traits;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <random>
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"
 #include "Phantom.Coroutines/async_sequence_barrier.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/shared_task.h"
 #include "Phantom.Coroutines/static_thread_pool.h"
 #include "Phantom.Coroutines/suspend_result.h"
@@ -22,10 +27,31 @@ import Phantom.Coroutines.type_traits;
 #include "Phantom.Coroutines/task.h"
 #include "Phantom.Coroutines/type_traits.h"
 #endif
-#include <random>
 
 using namespace Phantom::Coroutines;
 using namespace Phantom::Coroutines::detail;
+
+static_assert(
+    default_async_sequence_barrier_policy == async_sequence_barrier_policy
+    {
+        .cancellation = await_is_not_cancellable{},
+        .continuation_type = default_continuation_type{},
+        .awaiter_cardinality = multiple_awaiters{},
+        .await_result_on_destruction = noop_on_destroy{},
+    }
+);
+
+static_assert(
+    default_async_sequence_barrier_policy + async_sequence_barrier_policy{} == default_async_sequence_barrier_policy
+);
+
+static_assert(
+    async_sequence_barrier<>::policy == default_async_sequence_barrier_policy
+);
+
+static_assert(
+    async_sequence_barrier<size_t, std::less<size_t>, async_sequence_barrier_policy{}>::policy == default_async_sequence_barrier_policy
+);
 
 static_assert(std::same_as<std::size_t, awaitable_result_type_t<decltype(std::declval<async_sequence_barrier<>&>().wait_until_published(0))>>);
 static_assert(is_awaiter<decltype(std::declval<async_sequence_barrier<>&>().wait_until_published(0))>);

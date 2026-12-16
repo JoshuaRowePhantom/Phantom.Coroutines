@@ -21,14 +21,25 @@ The default return type of the task is void, so a typical usage is:
 task<> DoSomethingThatDoesntReturnAnything() { co_return; }
 ```
 
-## ```task<typename Result = void>```
+## ```task<typename Result = void, auto Policy = Policies::unspecified{}>```
 
-```task<Result>``` is an alias for ```basic_task<task_promise<Result>>```. 
+```task<Result, Policy>``` is an alias for ```basic_task<task_promise<Result, Policy>>```.
 
-## [```task_promise<typename Result, is_task_promise_policy Policies...>```](#task_promise)
+## [```task_promise<typename Result, auto Policy = Policies::unspecified{}>```](#task_promise)
 
 This alias template provides a ```basic_task_promise``` with the requested
 policies applied.
+
+The effective policy is ```default_task_policy + Policy``` and is exposed as
+```task<...>::policy``` and ```task_promise<...>::policy```. An empty ```task_policy{}```
+uses all defaults: non-cancellable awaiting, ```coroutine_handle<>``` continuations,
+a single awaiter, and no action on destruction. Only these cancellation,
+cardinality, and destruction behaviors are supported; the continuation type can
+be overridden with ```task_policy{ .continuation_type = continuation_type<T>{} }```.
+
+```reusable_task<Result, Policy>``` and ```reusable_task_promise<Result, Policy>```
+use the same policy members and defaults, through ```reusable_task_policy``` and
+```default_reusable_task_policy```, while retaining reusable-task semantics.
 
 ## ```basic_task<typename Promise>```
 
@@ -54,10 +65,12 @@ class other_promise{};
 template<typename Result = void>
 using waited_on_by_other_promise_task_type 
 = 
-basic_task<
-    task_promise<
-        continuation_type<std::coroutine_handle<other_promise>>
-    >
+task<
+    Result,
+    task_policy
+    {
+        .continuation_type = continuation_type<std::coroutine_handle<other_promise>>{},
+    }
 >;
 ```
 

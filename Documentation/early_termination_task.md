@@ -47,13 +47,16 @@ template<
     typename Value = void
 >
 using error_task = early_termination_task<
-    Value,
     std::expected<
         Value, 
         std::error_condition
     >,
-    expected_early_termination_handler,
-    error_condition_early_termination_transformer
+    early_termination_task_policy
+    {
+        .early_termination_types = Policies::policy_type<std::tuple<
+            expected_early_termination_result,
+            expected_early_termination_transformer>>{},
+    }
 >;
 
 error_task<int> MyErrorReturningCoroutine()
@@ -98,10 +101,23 @@ error_task<int> MyErrorHandlingCoroutine()
 }
 ```
 
-The type arguments to ```early_termination_task``` are:
+The template arguments to ```early_termination_task<ErrorResult, Policy>``` are:
 
 * The type of the value returned by error-handling co_await operations.
-* The [policies](policies.md) and type handlers to apply to the ```early_termination_task```.
+* An optional ```early_termination_task_policy``` value, defaulting to
+  ```Policies::unspecified{}```.
+
+The effective policy is ```default_early_termination_task_policy<ErrorResult> + Policy```
+and is exposed by the task and its promise as ```policy```. The default base
+promise is ```task_promise<ErrorResult>```; override it with
+```early_termination_task_policy{ .base_promise_type = base_promise_type<MyPromise>{} }```.
+```early_termination_types``` is type metadata expressed as
+```Policies::policy_type<std::tuple<HandlersAndTransformers...>>{}```. The tuple
+defaults to empty and can contain multiple result handlers and transformers;
+they are inherited and filtered into their respective overload sets. Combining
+policies preserves unspecified members and replaces specified members with the
+right-hand value, including the entire handler tuple. The handler types need
+not be structural types suitable for non-type template arguments.
 
 For convenience, it is useful to user that handlers and reporters
 follow an implementation and naming convention matching that used
@@ -160,7 +176,7 @@ The default behavior for exception is as follows:
   an error-handling await operation is encountered.
 * The exception is then rethrown into that coroutine.
 
-### [```early_termination_promise<Result, Policies...>```](#early_termination_promise)
+### [```early_termination_promise<ErrorResult, auto Policy = Policies::unspecified{}>```](#early_termination_promise)
 
 ### ```early_termination_transformer```
 
@@ -215,4 +231,3 @@ The classes provided are:
 
   Performs ```co_await``` transformations to detect errors on an ```std::error_condition```
   instance.
-

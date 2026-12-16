@@ -17,20 +17,20 @@ namespace Phantom::Coroutines
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename T,
-    size_t Size,
-    size_t Alignment
+    std::size_t Size,
+    std::size_t Alignment
 >
 struct aligned_array
 {
     using value_type = T;
-    using size_type = size_t;
-    using difference_type = ptrdiff_t;
+    using size_type = std::size_t;
+    using difference_type = std::ptrdiff_t;
     using reference = T&;
     using const_reference = const T&;
     using pointer = T*;
     using const_pointer = const T*;
 
-    static constexpr size_t alignment = Alignment;
+    static constexpr std::size_t alignment = Alignment;
 
     // This is public to support aggregate initialization.
     // Do not use directly.
@@ -196,12 +196,12 @@ public:
         return size() == 0;
     }
 
-    static constexpr size_t size()
+    static constexpr std::size_t size()
     {
         return Size;
     }
     
-    static constexpr size_t max_size()
+    static constexpr std::size_t max_size()
     {
         return Size;
     }
@@ -213,7 +213,7 @@ public:
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename T,
-    size_t Size
+    std::size_t Size
 > using cache_aligned_array = aligned_array<T, Size, std::hardware_destructive_interference_size>;
 
 

@@ -14,15 +14,15 @@ namespace Phantom::Coroutines::detail
 PHANTOM_COROUTINES_MODULE_EXPORT
 class consecutive_thread_id
 {
-    static inline thread_local size_t consecutive_thread_id_current_value = 0;
+    static inline thread_local std::size_t consecutive_thread_id_current_value = 0;
     using id_generator_type = reusable_consecutive_global_id<
         struct thread_id_label,
-        size_t,
+        std::size_t,
         1
     >;
 
     [[msvc::noinline]]
-    static size_t construct_current()
+    static std::size_t construct_current()
     {
         static thread_local id_generator_type generator;
 
@@ -30,7 +30,7 @@ class consecutive_thread_id
     }
 
 public:
-    static size_t current()
+    static std::size_t current()
     {
         if (consecutive_thread_id_current_value)
         {

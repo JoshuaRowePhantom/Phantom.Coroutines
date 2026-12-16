@@ -28,7 +28,7 @@ private:
     static constexpr bool allocator_is_empty = allocator_traits::is_always_equal::value;
     using char_allocator_type = typename allocator_traits::template rebind_alloc<char>;
 
-    static constexpr size_t extra_allocation_size =
+    static constexpr std::size_t extra_allocation_size =
         allocator_is_empty
         ?
         0
@@ -36,7 +36,7 @@ private:
         (sizeof(Allocator) + __STDCPP_DEFAULT_NEW_ALIGNMENT__ - 1) / __STDCPP_DEFAULT_NEW_ALIGNMENT__ * __STDCPP_DEFAULT_NEW_ALIGNMENT__;
 
     static void* allocate(
-        size_t size,
+        std::size_t size,
         allocator_type& allocator
     )
     {
@@ -74,7 +74,7 @@ private:
 
     static void deallocate(
         void* location,
-        size_t size
+        std::size_t size
     )
     {
         auto memory = reinterpret_cast<char*>(location) - extra_allocation_size;
@@ -94,7 +94,7 @@ private:
     }
 
     static void* allocate(
-        size_t size
+        std::size_t size
     )
         requires std::is_default_constructible_v<allocator_type>
     {
@@ -105,7 +105,7 @@ private:
     }
 
     static void* allocate(
-        size_t size,
+        std::size_t size,
         auto&... args
     )
     {
@@ -126,7 +126,7 @@ public:
     using derived_promise<Promise>::derived_promise;
 
     static void* operator new(
-        size_t size
+        std::size_t size
         ) noexcept
         requires has_get_return_object_on_allocation_failure<Promise>
     {
@@ -134,7 +134,7 @@ public:
     }
 
     static void* operator new(
-        size_t size,
+        std::size_t size,
         auto&... args
         ) noexcept
         requires has_get_return_object_on_allocation_failure<Promise>
@@ -143,7 +143,7 @@ public:
     }
     
     static void* operator new(
-        size_t size
+        std::size_t size
         )
         requires (!has_get_return_object_on_allocation_failure<Promise>)
     {
@@ -151,7 +151,7 @@ public:
     }
 
     static void* operator new(
-        size_t size,
+        std::size_t size,
         auto&... args
         )
         requires (!has_get_return_object_on_allocation_failure<Promise>)
@@ -161,7 +161,7 @@ public:
 
     static void operator delete(
         void* location,
-        size_t size
+        std::size_t size
         )
     {
         return deallocate(location, size);

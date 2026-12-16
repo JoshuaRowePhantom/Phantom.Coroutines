@@ -18,7 +18,7 @@ namespace detail
 {
 struct nonatomic_shared_ptr_control_block
 {
-    size_t m_referenceCount = 1;
+    std::size_t m_referenceCount = 1;
     virtual void destroy_and_deallocate() = 0;
 };
 

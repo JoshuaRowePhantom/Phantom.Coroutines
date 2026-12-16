@@ -46,7 +46,7 @@ decltype(auto) get_shard_count(
 )
     requires requires
 {
-    { t.get_shard_count() } -> std::convertible_to<size_t>;
+    { t.get_shard_count() } -> std::convertible_to<std::size_t>;
 }
 {
     return t.get_shard_count();
@@ -58,7 +58,7 @@ decltype(auto) get_current_shard_number(
 )
     requires requires
 {
-    { t.get_current_shard_number() } -> std::convertible_to<size_t>;
+    { t.get_current_shard_number() } -> std::convertible_to<std::size_t>;
 }
 {
     return t.get_current_shard_number();
@@ -99,8 +99,8 @@ template<
     typename T
 > concept is_shard_numbering = requires(T t)
 {
-    { get_current_shard_number(t) } -> std::convertible_to<size_t>;
-    { get_shard_count(t) } -> std::convertible_to<size_t>;
+    { get_current_shard_number(t) } -> std::convertible_to<std::size_t>;
+    { get_shard_count(t) } -> std::convertible_to<std::size_t>;
 };
 
 PHANTOM_COROUTINES_MODULE_EXPORT
@@ -119,10 +119,10 @@ template<
     typename T
 > concept is_sharded = is_shard_numbering<T> && requires (
     T t,
-    size_t index)
+    std::size_t index)
 {
     { get_current_shard(t) };
-    { get_shards(t).size() } -> std::convertible_to<size_t>;
+    { get_shards(t).size() } -> std::convertible_to<std::size_t>;
     { get_shards(t).begin() };
     { get_shards(t).end() };
     { get_shards(t)[index] };
@@ -130,13 +130,13 @@ template<
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    size_t Shards
+    std::size_t Shards
 >
 struct static_shard_numbering
 {
-    static constexpr size_t shard_count = Shards;
+    static constexpr std::size_t shard_count = Shards;
 
-    static constexpr size_t get_shard_count()
+    static constexpr std::size_t get_shard_count()
     {
         return shard_count;
     }
@@ -148,7 +148,7 @@ struct static_shard_numbering
     static constexpr std::array<I, Shards> create_shards(
         ItemConstructor itemConstructor = {})
     {
-        auto builder = [&]<size_t ... Indices>(std::index_sequence<Indices...>)->std::array<I, Shards>
+        auto builder = [&]<std::size_t ... Indices>(std::index_sequence<Indices...>)->std::array<I, Shards>
         {
             return { { itemConstructor(Indices)... } };
         };
@@ -163,7 +163,7 @@ struct static_shard_numbering
     static constexpr cache_aligned_array<I, Shards> create_cache_aligned_shards(
         ItemConstructor itemConstructor)
     {
-        auto builder = [&]<size_t ... Indices>(std::index_sequence<Indices...>) -> cache_aligned_array<I, Shards>
+        auto builder = [&]<std::size_t ... Indices>(std::index_sequence<Indices...>) -> cache_aligned_array<I, Shards>
         {
             return { { itemConstructor(Indices)... } };
         };
@@ -176,7 +176,7 @@ struct static_shard_numbering
     >
     static constexpr cache_aligned_array<I, Shards> create_cache_aligned_shards()
     {
-        auto createLambda = [](size_t) { return I{}; };
+        auto createLambda = [](std::size_t) { return I{}; };
 
         return create_cache_aligned_shards<I, decltype(createLambda)>(
             createLambda
@@ -186,7 +186,7 @@ struct static_shard_numbering
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    size_t Shards
+    std::size_t Shards
 >
 struct static_thread_id_shard_numbering
     :
@@ -196,10 +196,10 @@ struct static_thread_id_shard_numbering
     using static_shard_numbering<Shards>::create_shards;
     using static_shard_numbering<Shards>::create_cache_aligned_shards;
 
-    static inline std::atomic<size_t> next_thread_index = 0;
-    static inline thread_local size_t current_thread_index = ++next_thread_index % Shards;
+    static inline std::atomic<std::size_t> next_thread_index = 0;
+    static inline thread_local std::size_t current_thread_index = ++next_thread_index % Shards;
 
-    static size_t get_current_shard_number()
+    static std::size_t get_current_shard_number()
     {
         return current_thread_index;
     }
@@ -254,7 +254,7 @@ using cache_aligned_sharded_range =
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename T,
-    size_t Shards = 32
+    std::size_t Shards = 32
 >
 using static_cache_aligned_sharded_array = cache_aligned_sharded_range<
     T,

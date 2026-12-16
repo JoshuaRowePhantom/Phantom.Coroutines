@@ -28,28 +28,54 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
-{
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    is_continuation Continuation
+    typename Continuation = Policies::unspecified
 >
-class basic_thread_pool_scheduler;
+struct thread_pool_scheduler_policy : Policies::policy
+{
+    Continuation continuation_type;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::thread_pool_scheduler_policy
+        {
+            .continuation_type = continuation_type + other.continuation_type,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const thread_pool_scheduler_policy& lhs,
+        const thread_pool_scheduler_policy& rhs
+        ) = default;
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Policy
-> concept is_thread_pool_scheduler_policy
-=
-is_continuation_type_policy<Policy>;
+> concept is_thread_pool_scheduler_policy =
+is_continuation_type_policy<decltype(Policy::continuation_type)>;
 
 PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_thread_pool_scheduler_policy auto default_thread_pool_scheduler_policy = thread_pool_scheduler_policy
+{
+    .continuation_type = default_continuation_type{},
+};
+
+namespace detail
+{
+
 template<
-    is_thread_pool_scheduler_policy ... Policy
-> using thread_pool_scheduler = basic_thread_pool_scheduler<
-    select_continuation_type<Policy..., default_continuation_type>
->;
+    auto Policy
+>
+struct thread_pool_scheduler_types
+{
+    static constexpr is_thread_pool_scheduler_policy auto policy = default_thread_pool_scheduler_policy + Policy;
+    using continuation_type = Policies::policy_type_t<policy.continuation_type>;
+};
 
 // The basic_thread_pool_scheduler implements the algorithms in ThreadPool.tla
 // and ThreadPool_Wakeup.tla.
@@ -65,10 +91,10 @@ class basic_thread_pool_scheduler
         class queue
         {
             std::vector<Continuation> m_continuations;
-            size_t m_mask;
+            std::size_t m_mask;
 
             void resize(
-                size_t size
+                std::size_t size
             )
             {
                 m_continuations.resize(
@@ -79,26 +105,26 @@ class basic_thread_pool_scheduler
 
         public:
             queue(
-                size_t size = 16
+                std::size_t size = 16
             )
             {
                 resize(size);
             }
 
-            size_t size()
+            std::size_t size()
             {
                 return m_continuations.size();
             }
 
-            Continuation& operator[](size_t index)
+            Continuation& operator[](std::size_t index)
             {
                 return m_continuations[index & m_mask];
             }
             
             queue grow(
-                size_t requiredSize,
-                size_t currentStealingTail,
-                size_t currentHead
+                std::size_t requiredSize,
+                std::size_t currentStealingTail,
+                std::size_t currentHead
             )
             {
                 queue result(requiredSize);
@@ -111,10 +137,10 @@ class basic_thread_pool_scheduler
         };
 
         // Start with variables that are read-only or have very little contention.
-        std::atomic<size_t> m_head;
+        std::atomic<std::size_t> m_head;
         // The maximum value that m_head may contain without recalcuating 
         // both this value and possibly regrowing the queue.
-        size_t m_reservedHead = 0;
+        std::size_t m_reservedHead = 0;
         basic_thread_pool_scheduler& m_scheduler;
 
         // This stores the state of whether the thread is intending
@@ -139,18 +165,18 @@ class basic_thread_pool_scheduler
 
         // Align the tail, m_outstandingStealOperations, and m_mutex into a new cache line.
         alignas(std::hardware_destructive_interference_size)
-            std::atomic<size_t> m_tail;
+            std::atomic<std::size_t> m_tail;
         
         // The lowest value that might be in the process of being stolen from.
         // This value can be set to m_tail any time that m_outstandingStealOperations
         // becomes zero.
-        std::atomic<size_t> m_stealingTail;
+        std::atomic<std::size_t> m_stealingTail;
 
         // The number of outstanding steal operations going on.
         // When this reaches zero, the value of m_reservedTail can be
         // raised.
         alignas(std::hardware_destructive_interference_size)
-            std::atomic<size_t> m_outstandingStealOperations = 0;
+            std::atomic<std::size_t> m_outstandingStealOperations = 0;
 
         // The lock required for stealing and conflict resolution between
         // stealing and enqueuing.
@@ -161,7 +187,7 @@ class basic_thread_pool_scheduler
         std::mutex m_mutex;
 
         void reserve_queue_space(
-            size_t newHead,
+            std::size_t newHead,
             read_copy_update_section<queue>::update_operation& queueOperation
         )
         {
@@ -175,7 +201,7 @@ class basic_thread_pool_scheduler
         }
 
         void recalculate_reserved_size_and_grow_queue_if_necessary(
-            size_t newHead,
+            std::size_t newHead,
             read_copy_update_section<queue>::update_operation& queueOperation
         )
         {
@@ -297,7 +323,7 @@ class basic_thread_pool_scheduler
             Precise
         };
 
-        size_t get_tail_to_reserve_from()
+        std::size_t get_tail_to_reserve_from()
         {
             auto tail = m_tail.load(
                 std::memory_order_seq_cst
@@ -319,7 +345,7 @@ class basic_thread_pool_scheduler
         void start_stealing_from(
             [[maybe_unused]]
             std::unique_lock<std::mutex>& lock,
-            size_t tail)
+            std::size_t tail)
         {
             assert(lock.owns_lock());
 
@@ -351,9 +377,9 @@ class basic_thread_pool_scheduler
 
 #ifdef PHANTOM_COROUTINES_DEBUG_INSPECT_STEAL
         static inline thread_local thread_state* steal_other;
-        static inline thread_local size_t steal_other_tail;
-        static inline thread_local size_t steal_new_other_tail;
-        static inline thread_local size_t steal_newOtherHead;
+        static inline thread_local std::size_t steal_other_tail;
+        static inline thread_local std::size_t steal_new_other_tail;
+        static inline thread_local std::size_t steal_newOtherHead;
 #endif // PHANTOM_COROUTINES_DEBUG_INSPECT_STEAL
 
         Continuation try_steal(
@@ -406,7 +432,7 @@ class basic_thread_pool_scheduler
                 lock,
                 otherTail);
 
-            size_t sizeToSteal = (otherHead - otherTail + 1) / 2;
+            std::size_t sizeToSteal = (otherHead - otherTail + 1) / 2;
             auto newOtherTail = otherTail + sizeToSteal;
             other.m_tail.store(newOtherTail, std::memory_order_seq_cst);
 
@@ -736,10 +762,10 @@ class basic_thread_pool_scheduler
         > m_threadStates;
     };
 
-    static inline std::atomic<size_t> m_nextThreadPoolSchedulerId = 1;
-    size_t m_threadPoolSchedulerId = m_nextThreadPoolSchedulerId.fetch_add(1, std::memory_order_relaxed);
-    std::atomic<size_t> m_sleepingThreadCount;
-    std::atomic<size_t> m_processingThreadCount;
+    static inline std::atomic<std::size_t> m_nextThreadPoolSchedulerId = 1;
+    std::size_t m_threadPoolSchedulerId = m_nextThreadPoolSchedulerId.fetch_add(1, std::memory_order_relaxed);
+    std::atomic<std::size_t> m_sleepingThreadCount;
+    std::atomic<std::size_t> m_processingThreadCount;
     read_copy_update_section<thread_state_list> m_threadStatesSection;
     typedef read_copy_update_section<thread_state_list>::read_operation thread_states_read_operation_type;
     typedef read_copy_update_section<thread_state_list>::update_operation thread_states_update_operation_type;
@@ -750,7 +776,7 @@ class basic_thread_pool_scheduler
     {
         // It's likely we're using a single scheduler,
         // so cache the previous result of looking for thread state for this thread.
-        static thread_local size_t lastThreadPoolSchedulerId = 0;
+        static thread_local std::size_t lastThreadPoolSchedulerId = 0;
         static thread_local std::shared_ptr<thread_state>* lastThreadState = nullptr;
 
         if (m_threadPoolSchedulerId == lastThreadPoolSchedulerId)
@@ -800,7 +826,7 @@ class basic_thread_pool_scheduler
     {
         // It's likely we're using a single scheduler,
         // so cache the previous result of looking for thread state for this thread.
-        static thread_local size_t lastThreadPoolSchedulerId = 0;
+        static thread_local std::size_t lastThreadPoolSchedulerId = 0;
         static thread_local std::shared_ptr<thread_state>* lastThreadState = nullptr;
 
         if (m_threadPoolSchedulerId != lastThreadPoolSchedulerId)
@@ -920,6 +946,17 @@ public:
 }
 
 PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::thread_pool_scheduler;
+template<
+    auto Policy = Policies::unspecified{}
+>
+class thread_pool_scheduler
+    :
+    private detail::thread_pool_scheduler_types<Policy>,
+    public detail::basic_thread_pool_scheduler<typename detail::thread_pool_scheduler_types<Policy>::continuation_type>
+{
+public:
+    using detail::thread_pool_scheduler_types<Policy>::policy;
+    using typename detail::thread_pool_scheduler_types<Policy>::continuation_type;
+};
 }
 #endif

@@ -1,13 +1,7 @@
 module;
-#include <coroutine>
-#include <concepts>
-#include <exception>
-#include <functional>
-#include <type_traits>
-#include <utility>
-#include <variant>
 #include "Phantom.Coroutines/detail/config_macros.h"
 export module Phantom.Coroutines.core_task;
+import std;
 import Phantom.Coroutines.construct_from_base;
 import Phantom.Coroutines.coroutine;
 import Phantom.Coroutines.extensible_promise;

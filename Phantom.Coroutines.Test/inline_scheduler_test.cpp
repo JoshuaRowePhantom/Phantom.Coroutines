@@ -1,14 +1,16 @@
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.inline_scheduler;
 import Phantom.Coroutines.scheduler;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <thread>
 #include "Phantom.Coroutines/inline_scheduler.h"
 #include "Phantom.Coroutines/scheduler.h"
 #endif
-#include <thread>
 
 using namespace Phantom::Coroutines;
 using namespace Phantom::Coroutines::detail;

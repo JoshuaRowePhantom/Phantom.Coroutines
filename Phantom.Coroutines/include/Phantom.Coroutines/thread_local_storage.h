@@ -41,7 +41,7 @@ public:
     // Exponentially grow the vector to at least
     // the specified size.
     vector_ptr grow(
-        size_t size
+        std::size_t size
     )
     {
         auto oldVector = m_atomicVector.load();
@@ -88,7 +88,7 @@ public:
     }
 
     vector_ptr set(
-        size_t index,
+        std::size_t index,
         auto&& value
     )
     {
@@ -143,7 +143,7 @@ class thread_local_storage
         using atomic_soft_vector_ptr = atomic_vector<Value*>;
         using soft_vector_ptr = typename atomic_soft_vector_ptr::vector_ptr;
 
-        const size_t m_threadId = consecutive_thread_id::current();
+        const std::size_t m_threadId = consecutive_thread_id::current();
 
         // m_hardVector contains hard references to contained values.
         atomic_hard_vector_ptr m_atomicHardVector;
@@ -160,7 +160,7 @@ class thread_local_storage
 
         [[msvc::noinline]]
         Value& add_value(
-            size_t threadLocalStorageId,
+            std::size_t threadLocalStorageId,
             auto& initializer
         )
         {
@@ -190,7 +190,7 @@ class thread_local_storage
         // Reset a value.
         // This can be called from another thread.
         void reset(
-            size_t threadLocalStorageId
+            std::size_t threadLocalStorageId
         )
         {
             auto hardVector = m_atomicHardVector.load();
@@ -207,7 +207,7 @@ class thread_local_storage
 
         // Get the value for the current thread for the given thread id.
         Value& get(
-            size_t threadLocalStorageId,
+            std::size_t threadLocalStorageId,
             auto& initializer
         )
         {
@@ -230,7 +230,7 @@ class thread_local_storage
         }
 
         Value& set(
-            size_t threadLocalStorageId,
+            std::size_t threadLocalStorageId,
             auto&& initializer
         )
         {

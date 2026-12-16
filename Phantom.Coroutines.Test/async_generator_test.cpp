@@ -1,29 +1,44 @@
 #include <gtest/gtest.h>
-#include <optional>
-#include <string>
-#include <type_traits>
-#include <vector>
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_generator;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_scope;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.Test.lifetime_tracker;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <optional>
+#include <string>
+#include <type_traits>
+#include <vector>
 #include "Phantom.Coroutines/async_generator.h"
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/sync_wait.h"
 #include "Phantom.Coroutines/task.h"
 #include "lifetime_tracker.h"
 #endif
 
 using namespace Phantom::Coroutines;
+
+static_assert(
+    default_async_generator_policy == async_generator_policy
+    {
+        .base_promise_type = base_promise_type<task_promise<void>>{},
+    }
+);
+
+static_assert(
+    default_async_generator_policy + async_generator_policy{} == default_async_generator_policy
+);
 
 static_assert(!std::is_copy_constructible_v<async_generator<int>>);
 static_assert(!std::is_copy_assignable_v<async_generator<int>>);

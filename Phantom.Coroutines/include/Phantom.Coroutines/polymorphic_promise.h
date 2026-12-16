@@ -35,7 +35,6 @@ public:
     }
 };
 
-PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     detail::is_derived_instantiation<polymorphic_promise> Promise
 >

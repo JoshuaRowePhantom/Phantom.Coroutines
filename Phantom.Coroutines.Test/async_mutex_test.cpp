@@ -1,9 +1,10 @@
 #include "Phantom.Coroutines/detail/config_macros.h"
-#include <chrono>
-#include <future>
+#include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_auto_reset_event;
 import Phantom.Coroutines.async_mutex;
 import Phantom.Coroutines.async_scope;
@@ -11,6 +12,8 @@ import Phantom.Coroutines.policies;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <chrono>
+#include <future>
 #include "Phantom.Coroutines/async_auto_reset_event.h"
 #include "Phantom.Coroutines/async_mutex.h"
 #include "Phantom.Coroutines/async_scope.h"
@@ -18,12 +21,34 @@ import Phantom.Coroutines.task;
 #include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/task.h"
 #endif
-#include "async_test.h"
 
 namespace Phantom::Coroutines
 {
 
 using namespace std::chrono_literals;
+
+static_assert(
+    default_async_mutex_policy == async_mutex_policy
+    {
+        .cancellation = await_is_not_cancellable{},
+        .awaiter_cardinality = multiple_awaiters{},
+        .continuation_type = default_continuation_type{},
+        .await_result_on_destruction = noop_on_destroy{},
+        .ordering = fifo_ordering{},
+    }
+);
+
+static_assert(
+    default_async_mutex_policy + async_mutex_policy{} == default_async_mutex_policy
+);
+
+static_assert(
+    async_mutex<>::policy == default_async_mutex_policy
+);
+
+static_assert(
+    async_mutex<async_mutex_policy{}>::policy == default_async_mutex_policy
+);
 
 TEST(async_mutex_test, try_lock_returns_true_for_unlocked_mutex)
 {
@@ -180,7 +205,7 @@ TEST(async_mutex_test, lock_acquires_in_order)
 
 ASYNC_TEST(async_mutex_test, noop_on_destroy_destructor_does_nothing)
 {
-    std::optional<async_mutex<noop_on_destroy>> mutex{std::in_place};
+    std::optional<async_mutex<async_mutex_policy{ .await_result_on_destruction  = noop_on_destroy{} }>> mutex{std::in_place};
     co_await mutex->lock_async();
 
     auto future = as_future([&]() -> task<>
@@ -199,7 +224,8 @@ ASYNC_TEST(async_mutex_test, throw_on_destroy_destructor_causes_awaiters_to_get_
 ASYNC_TEST(async_mutex_test, DISABLED_throw_on_destroy_destructor_causes_awaiters_to_get_exception)
 #endif
 {
-    std::optional<async_mutex<throw_on_destroy>> mutex{ std::in_place };
+    std::optional<async_mutex<async_mutex_policy { .await_result_on_destruction = throw_on_destroy{} }>> mutex{ std::in_place };
+    EXPECT_EQ(true, mutex->policy.await_result_on_destruction == throw_on_destroy{});
     co_await mutex->lock_async();
 
     auto future = as_future([&]() -> task<>
@@ -215,7 +241,8 @@ ASYNC_TEST(async_mutex_test, DISABLED_throw_on_destroy_destructor_causes_awaiter
 
 ASYNC_TEST(async_mutex_test, throw_on_destroy_destructor_no_awaiters_works_fine)
 {
-    std::optional<async_mutex<throw_on_destroy>> mutex{ std::in_place };
+    std::optional<async_mutex< async_mutex_policy{ .await_result_on_destruction = throw_on_destroy{} }>> mutex{ std::in_place };
+    EXPECT_EQ(true, mutex->policy.await_result_on_destruction == throw_on_destroy{});
     co_await mutex->lock_async();
     mutex.reset();
 

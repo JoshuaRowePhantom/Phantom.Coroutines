@@ -16,58 +16,91 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename Cancellation = Policies::unspecified,
+    typename Cardinality = Policies::unspecified,
+    typename Continuation = Policies::unspecified,
+    typename AwaitResultOnDestruction = Policies::unspecified,
+    typename Ordering = Policies::unspecified
+>
+struct async_mutex_policy : Policies::policy
 {
+    Cancellation cancellation;
+    Cardinality awaiter_cardinality;
+    Continuation continuation_type;
+    AwaitResultOnDestruction await_result_on_destruction;
+    Ordering ordering;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::async_mutex_policy
+        {
+            .cancellation = cancellation + other.cancellation,
+            .awaiter_cardinality = awaiter_cardinality + other.awaiter_cardinality,
+            .continuation_type = continuation_type + other.continuation_type,
+            .await_result_on_destruction = await_result_on_destruction + other.await_result_on_destruction,
+            .ordering = ordering + other.ordering,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_mutex_policy& lhs,
+        const async_mutex_policy& rhs
+        ) = default;
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_async_mutex_policy =
+is_concrete_policy<decltype(Policy::cancellation), await_is_not_cancellable>
+&& is_awaiter_cardinality_policy<decltype(Policy::awaiter_cardinality)>
+&& is_continuation_type_policy<decltype(Policy::continuation_type)>
+&& is_await_result_on_destruction_policy<decltype(Policy::await_result_on_destruction)>
+&& is_ordering_policy<decltype(Policy::ordering)>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_async_mutex_policy auto default_async_mutex_policy = async_mutex_policy
+{
+    .cancellation = await_is_not_cancellable{},
+    .awaiter_cardinality = multiple_awaiters{},
+    .continuation_type = default_continuation_type{},
+    .await_result_on_destruction = noop_on_destroy{},
+    .ordering = fifo_ordering{},
+};
+
 template<
-    is_await_cancellation_policy AwaitCancellationPolicy,
-    is_continuation Continuation,
-    is_awaiter_cardinality_policy AwaiterCardinalityPolicy,
-    is_await_result_on_destruction_policy AwaitResultOnDestructionPolicy,
-    is_ordering_policy OrderingPolicy
+    auto Policy
 >
-class basic_async_mutex;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename T
-> concept is_async_mutex_policy =
-is_concrete_policy<T, await_is_not_cancellable>
-|| is_await_result_on_destruction_policy<T>
-// It might appear that allowing only a single awaiter for a mutex
-// wouldn't be useful, but actually it is:
-// a common case is that there only two threads of control vying
-// for the mutex, and therefore only one of them can be awaiting.
-|| is_awaiter_cardinality_policy<T>
-|| is_continuation_type_policy<T>
-|| is_ordering_policy<T>;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    is_async_mutex_policy ... Policy
-> using async_mutex = basic_async_mutex<
-    select_await_cancellation_policy<Policy..., await_is_not_cancellable>,
-    select_continuation_type<Policy..., default_continuation_type>,
-    select_awaiter_cardinality_policy<Policy..., multiple_awaiters>,
-    select_await_result_on_destruction_policy<Policy..., noop_on_destroy>,
-    select_ordering_policy<Policy..., fifo_ordering>
->;
-
-template<
-    is_await_cancellation_policy AwaitCancellationPolicy,
-    is_continuation Continuation,
-    is_awaiter_cardinality_policy AwaiterCardinalityPolicy,
-    is_await_result_on_destruction_policy AwaitResultOnDestructionPolicy,
-    is_ordering_policy OrderingPolicy
->
-class basic_async_mutex
-    :
-private immovable_object,
-private awaiter_list_mutex<AwaitCancellationPolicy>
+class async_mutex_types
 {
 public:
-    using lock_type = std::unique_lock<basic_async_mutex>;
+    static constexpr is_async_mutex_policy auto policy = default_async_mutex_policy + Policy;
+
+    using await_cancellation_policy = decltype(policy.cancellation);
+    using awaiter_list_mutex_type = awaiter_list_mutex<await_cancellation_policy>;
+    using awaiter_cardinality = decltype(policy.awaiter_cardinality);
+    using continuation_type = Policies::policy_type_t<policy.continuation_type>;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    auto Policy = Policies::unspecified{}
+>
+class async_mutex
+    :
+private async_mutex_types<Policy>,
+private detail::immovable_object,
+private async_mutex_types<Policy>::awaiter_list_mutex_type
+{
+public:
+    using lock_type = std::unique_lock<async_mutex>;
+    using async_mutex::async_mutex_types::policy;
+    using typename async_mutex::async_mutex_types::awaiter_cardinality;
+    using typename async_mutex::async_mutex_types::continuation_type;
 
 private:
     struct UnlockedState {};
@@ -78,16 +111,16 @@ public:
     class [[nodiscard]] lock_operation
         :
         private immovable_object,
-        public awaiter_list_entry<AwaiterCardinalityPolicy, lock_operation>
+        public awaiter_list_entry<awaiter_cardinality, lock_operation>
     {
-        friend class basic_async_mutex;
+        friend class async_mutex;
 
-        basic_async_mutex* m_mutex;
+        async_mutex* m_mutex;
 
-        Continuation m_continuation;
+        continuation_type m_continuation;
 
         lock_operation(
-            basic_async_mutex* mutex
+            async_mutex* mutex
         ) :
             m_mutex(mutex)
         {}
@@ -96,7 +129,7 @@ public:
         bool await_ready() const noexcept { return false; }
 
         bool await_suspend(
-            Continuation continuation
+            continuation_type continuation
         ) noexcept
         {
             m_continuation = continuation;
@@ -133,11 +166,12 @@ public:
             m_continuation.resume();
         }
 
-        void await_resume() noexcept(noexcept(resume_from_destruction_of_awaitable_object(AwaitResultOnDestructionPolicy{})))
+        void await_resume() noexcept(noexcept(resume_from_destruction_of_awaitable_object(policy.await_result_on_destruction)))
         {
             if (!m_mutex)
             {
-                resume_from_destruction_of_awaitable_object(AwaitResultOnDestructionPolicy{});
+                resume_from_destruction_of_awaitable_object(
+                    policy.await_result_on_destruction);
             }
         }
     };
@@ -146,13 +180,13 @@ public:
         :
         private immovable_object
     {
-        friend class basic_async_mutex;
+        friend class async_mutex;
 
-        basic_async_mutex& m_mutex;
+        async_mutex& m_mutex;
         lock_operation m_lockOperation;
 
         scoped_lock_operation(
-            basic_async_mutex& mutex
+            async_mutex& mutex
         ) :
             m_mutex{mutex},
             m_lockOperation{&mutex}
@@ -282,12 +316,12 @@ public:
         return;
     }
 
-    ~basic_async_mutex()
-        requires std::derived_from<AwaitResultOnDestructionPolicy, noop_on_destroy>
+    ~async_mutex()
+        requires (policy.await_result_on_destruction == noop_on_destroy{})
     = default;
 
-    ~basic_async_mutex()
-        requires (!std::derived_from<AwaitResultOnDestructionPolicy, noop_on_destroy>)
+    ~async_mutex()
+        requires (policy.await_result_on_destruction != noop_on_destroy{})
     {
         invoke_on_awaiters(
             m_awaiters,
@@ -314,12 +348,5 @@ public:
     }
 };
 
-}
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::async_mutex;
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::is_async_mutex_policy;
-
-}
+} // namespace Phantom::Coroutines
 #endif

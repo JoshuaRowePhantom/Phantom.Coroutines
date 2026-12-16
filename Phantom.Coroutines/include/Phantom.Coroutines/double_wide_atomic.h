@@ -30,7 +30,7 @@ template<
 >
 struct double_wide_value
 {
-    alignas(std::max(alignof(Value), size_t(16)))
+    alignas(std::max(alignof(Value), std::size_t(16)))
         Value m_value;
 
     operator Value() const { return m_value; }

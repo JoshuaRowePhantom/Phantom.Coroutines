@@ -9,6 +9,7 @@
 #include "detail/config_macros.h"
 #include "awaiter_wrapper.h"
 #include "extensible_promise.h"
+#include "policies.h"
 #include "task.h"
 #include "type_traits.h"
 #endif
@@ -18,14 +19,54 @@ PHANTOM_COROUTINES_ASSERT_IS_MODULE;
 
 namespace Phantom::Coroutines
 {
-namespace detail
-{
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    typename T
-> concept is_async_generator_policy =
-is_base_promise_type_policy<T>;
+    typename BasePromise = Policies::unspecified
+>
+struct async_generator_policy : Policies::policy
+{
+    BasePromise base_promise_type;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::async_generator_policy
+        {
+            .base_promise_type = base_promise_type + other.base_promise_type,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_generator_policy& lhs,
+        const async_generator_policy& rhs
+        ) = default;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_async_generator_policy =
+is_base_promise_type_policy<decltype(Policy::base_promise_type)>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_async_generator_policy auto default_async_generator_policy = async_generator_policy
+{
+    .base_promise_type = base_promise_type<task_promise<void>>{},
+};
+
+namespace detail
+{
+
+template<
+    auto Policy
+>
+class async_generator_types
+{
+public:
+    static constexpr is_async_generator_policy auto policy = default_async_generator_policy + Policy;
+    using base_promise_type = Policies::policy_type_t<policy.base_promise_type>;
+};
 
 PHANTOM_COROUTINES_MODULE_EXPORT
 template<
@@ -73,7 +114,7 @@ template<
 > async_generator_yield_awaiter(coroutine_handle<Promise>) -> async_generator_yield_awaiter<Promise>;
 
 PHANTOM_COROUTINES_MODULE_EXPORT
-enum class async_generator_current_value_index : size_t
+enum class async_generator_current_value_index : std::size_t
 {
     // The iterator needs to be advanced,
     // or the underlying coroutine has completed.
@@ -146,13 +187,13 @@ public:
                 || std::is_rvalue_reference_v<Value&&>
             ))
         {
-            self.m_currentValue.template emplace<size_t(ValueRefIndex)>(
+            self.m_currentValue.template emplace<std::size_t(ValueRefIndex)>(
                 static_cast<std::add_lvalue_reference_t<value_type>>(
                     value));
         }
         else
         {
-            self.m_currentValue.template emplace<size_t(ValueIndex)>(
+            self.m_currentValue.template emplace<std::size_t(ValueIndex)>(
                 std::forward<Value>(value));
         }
 
@@ -223,7 +264,7 @@ public:
         auto continuation,
         auto&&... args)
     {
-        self.currentValue().template emplace<size_t(EmptyIndex)>(std::monostate {});
+        self.currentValue().template emplace<std::size_t(EmptyIndex)>(std::monostate {});
 
         return self.awaiter().await_suspend(
             continuation,
@@ -241,8 +282,8 @@ public:
             self.m_generator.handle()
             && 
             (
-                self.currentValue().index() == size_t(ValueRefIndex)
-                || self.currentValue().index() == size_t(ValueIndex)
+                self.currentValue().index() == std::size_t(ValueRefIndex)
+                || self.currentValue().index() == std::size_t(ValueIndex)
                 ))
         {
             return self.awaiter().get_result_value(
@@ -301,14 +342,14 @@ public:
     {}
 
     using value_type = typename promise_type::value_type;
-    typedef size_t difference_type;
+    typedef std::size_t difference_type;
     typedef std::add_lvalue_reference_t<value_type> reference;
     typedef std::input_iterator_tag iterator_category;
 
     auto operator++(
         this auto&& self)
     {
-        self.promise().m_currentValue.template emplace<size_t(EmptyIndex)>(std::monostate {});
+        self.promise().m_currentValue.template emplace<std::size_t(EmptyIndex)>(std::monostate {});
         return async_generator_increment_awaiter
         { 
             *self.m_generator,
@@ -317,13 +358,13 @@ public:
 
     reference operator*() const noexcept
     {
-        if (promise().m_currentValue.index() == size_t(ValueIndex))
+        if (promise().m_currentValue.index() == std::size_t(ValueIndex))
         {
-            return std::get<size_t(ValueIndex)>(
+            return std::get<std::size_t(ValueIndex)>(
                 promise().m_currentValue);
         }
 
-        return std::get<size_t(ValueRefIndex)>(
+        return std::get<std::size_t(ValueRefIndex)>(
             promise().m_currentValue);
     }
 
@@ -337,7 +378,7 @@ public:
     {
         return this->m_generator
             && this->m_generator->handle()
-            && this->promise().m_currentValue.index() != size_t(EmptyIndex);
+            && this->promise().m_currentValue.index() != std::size_t(EmptyIndex);
     }
 
     auto operator ==(
@@ -396,37 +437,39 @@ public:
 
 template<
     typename Result,
-    typename ... Policies
+    auto Policy
 > using async_generator_promise = basic_async_generator_promise<
     Result,
-    select_base_promise_type<Policies..., base_promise_type<task_promise<void>>>
->;
-
-PHANTOM_COROUTINES_MODULE_EXPORT
-template<
-    typename Result,
-    typename ... Policies
-> using async_generator = basic_async_generator<
-    basic_task<
-        async_generator_promise<
-            Result,
-            Policies...
-        >
-    >,
-    async_generator_promise<
-        Result,
-        Policies...
-    >
+    typename async_generator_types<Policy>::base_promise_type
 >;
 
 }
 
 PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    typename Result,
+    auto Policy = Policies::unspecified{}
+> class async_generator
+    :
+    private detail::async_generator_types<Policy>,
+    public detail::basic_async_generator<
+        basic_task<detail::async_generator_promise<Result, Policy>>,
+        detail::async_generator_promise<Result, Policy>
+    >
+{
+    using base_type = detail::basic_async_generator<
+        basic_task<detail::async_generator_promise<Result, Policy>>,
+        detail::async_generator_promise<Result, Policy>
+    >;
+
+public:
+    using detail::async_generator_types<Policy>::policy;
+    using base_type::base_type;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
 using detail::basic_async_generator;
 PHANTOM_COROUTINES_MODULE_EXPORT
 using detail::basic_async_generator_promise;
-PHANTOM_COROUTINES_MODULE_EXPORT
-using detail::async_generator;
-
 }
 #endif

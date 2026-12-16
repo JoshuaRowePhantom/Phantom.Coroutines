@@ -1,13 +1,15 @@
-#include <concepts>
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.extensible_promise;
 import Phantom.Coroutines.polymorphic_promise;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.value_awaiter;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <concepts>
 #include "Phantom.Coroutines/await_all_await_transform.h"
 #include "Phantom.Coroutines/extensible_promise.h"
 #include "Phantom.Coroutines/polymorphic_promise.h"

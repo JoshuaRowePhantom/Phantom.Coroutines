@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstddef>
 #include "async_manual_reset_event.h"
+#include "policies.h"
 #include "type_traits.h"
 #endif
 
@@ -14,17 +15,59 @@ namespace Phantom::Coroutines
 {
 
 PHANTOM_COROUTINES_MODULE_EXPORT
+template<typename Policy>
+concept is_async_latch_policy =
+Policies::is_policy_type<decltype(Policy::event_type)>;
+
+PHANTOM_COROUTINES_MODULE_EXPORT
 template<
-    typename Event = async_manual_reset_event<>
+    typename Event = Policies::unspecified
 >
-class async_latch
+struct async_latch_policy : Policies::policy
 {
-    std::atomic<ptrdiff_t> m_count;
-    Event m_event;
+    Event event_type;
+
+    constexpr auto operator+(
+        Policies::is_specified auto other
+        ) const
+    {
+        return Coroutines::async_latch_policy
+        {
+            .event_type = event_type + other.event_type,
+        };
+    }
+
+    friend constexpr bool operator==(
+        const async_latch_policy& lhs,
+        const async_latch_policy& rhs
+        ) = default;
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+constexpr is_async_latch_policy auto default_async_latch_policy = async_latch_policy
+{
+    .event_type = Policies::policy_type<async_manual_reset_event<>>{},
+};
+
+PHANTOM_COROUTINES_MODULE_EXPORT
+template<
+    auto Policy = Policies::unspecified{}
+>
+class async_latch : Policies::policy_consumer
+{
+public:
+    static constexpr is_async_latch_policy auto policy = default_async_latch_policy + Policy;
+
+    using event_type = policy_type_t<policy.event_type>;
+
+private:
+
+    std::atomic<std::ptrdiff_t> m_count;
+    event_type m_event;
 
 public:
     async_latch(
-        ptrdiff_t initialCount
+        std::ptrdiff_t initialCount
     ) : m_count { initialCount }
     {
         if (m_count <= 0)
@@ -33,7 +76,7 @@ public:
         }
     }
 
-    void count_down(ptrdiff_t count = 1)
+    void count_down(std::ptrdiff_t count = 1)
     {
         if (m_count.fetch_sub(count, std::memory_order_relaxed) <= count)
         {

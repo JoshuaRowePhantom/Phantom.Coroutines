@@ -93,7 +93,7 @@ template<
     typedef T result_variant_member_type;
 
     template<
-        size_t Index,
+        std::size_t Index,
         typename Variant
     > static get_result_type get_result(
         Variant& variant
@@ -103,7 +103,7 @@ template<
     }
 
     template<
-        size_t Index,
+        std::size_t Index,
         typename Variant
     > static decltype(auto) resume_variant_result(
         Variant&& variant
@@ -129,7 +129,7 @@ template<
     typedef std::monostate result_variant_member_type;
 
     template<
-        size_t Index,
+        std::size_t Index,
         typename Variant
     > static void get_result(
         Variant&
@@ -139,7 +139,7 @@ template<
     }
 
     template<
-        size_t Index,
+        std::size_t Index,
         typename Variant
     > static void resume_variant_result(
         Variant&&
@@ -165,7 +165,7 @@ template<
     typedef std::reference_wrapper<T> result_variant_member_type;
 
     template<
-        size_t Index,
+        std::size_t Index,
         typename Variant
     > static T& get_result(
         Variant&& variant
@@ -175,7 +175,7 @@ template<
     }
 
     template<
-        size_t Index,
+        std::size_t Index,
         typename Variant
     > static T& resume_variant_result(
         Variant&& variant
@@ -201,7 +201,7 @@ template<
     typedef std::reference_wrapper<T> result_variant_member_type;
 
     template<
-        size_t Index,
+        std::size_t Index,
         typename Variant
     > static T&& get_result(
         Variant& variant
@@ -211,7 +211,7 @@ template<
     }
 
     template<
-        size_t Index,
+        std::size_t Index,
         typename Variant
     > static T&& resume_variant_result(
         Variant&& variant

@@ -1,26 +1,31 @@
-#include <string>
-#include <type_traits>
 #include <gtest/gtest.h>
+#include "Phantom.Coroutines/detail/config_macros.h"
 #include "async_test.h"
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 import Phantom.Coroutines.Test.lifetime_tracker;
 import Phantom.Coroutines.Test.pmr_task;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.async_scope;
 import Phantom.Coroutines.coroutine;
 import Phantom.Coroutines.extensible_promise;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.type_traits;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.Test.lifetime_tracker;
 import Phantom.Coroutines.Test.pmr_task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <string>
+#include <type_traits>
 #include "Phantom.Coroutines/detail/coroutine.h"
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/async_scope.h"
 #include "Phantom.Coroutines/extensible_promise.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/sync_wait.h"
 #include "Phantom.Coroutines/task.h"
 #include "Phantom.Coroutines/type_traits.h"
@@ -30,6 +35,42 @@ import Phantom.Coroutines.Test.pmr_task;
 
 using namespace Phantom::Coroutines;
 using namespace Phantom::Coroutines::detail;
+
+static_assert(default_task_policy == task_policy
+{
+    .cancellation = await_is_not_cancellable{},
+    .continuation_type = default_continuation_type{},
+    .awaiter_cardinality = single_awaiter{},
+    .await_result_on_destruction = noop_on_destroy{},
+});
+static_assert(default_task_policy + task_policy{} == default_task_policy);
+static_assert(task<>::policy == default_task_policy);
+static_assert(task<void, task_policy{}>::policy == default_task_policy);
+static_assert(task_promise<void>::policy == default_task_policy);
+static_assert(task_promise<void, task_policy{}>::policy == default_task_policy);
+static_assert(std::same_as<task_promise<void>::continuation_type, coroutine_handle<>>);
+constexpr auto typed_task_policy = task_policy
+{
+    .continuation_type = continuation_type<coroutine_handle<task_promise<void>>>{},
+};
+static_assert(task<void, typed_task_policy>::policy == default_task_policy + typed_task_policy);
+static_assert(std::same_as<task_promise<void, typed_task_policy>::continuation_type,
+    coroutine_handle<task_promise<void>>>);
+static_assert(default_task_policy + typed_task_policy + task_policy{} == default_task_policy + typed_task_policy);
+static_assert(default_task_policy + typed_task_policy + default_task_policy == default_task_policy);
+static_assert(!is_task_policy<task_policy<>>);
+static_assert(!is_task_policy<decltype(default_task_policy + task_policy
+{
+    .cancellation = await_is_cancellable{},
+})>);
+static_assert(!is_task_policy<decltype(default_task_policy + task_policy
+{
+    .awaiter_cardinality = multiple_awaiters{},
+})>);
+static_assert(!is_task_policy<decltype(default_task_policy + task_policy
+{
+    .await_result_on_destruction = throw_on_destroy{},
+})>);
 
 static_assert(!std::is_copy_constructible_v<task<>>);
 static_assert(!std::is_copy_assignable_v<task<>>);
@@ -279,10 +320,8 @@ ASYNC_TEST(task_test, Can_use_returned_rvalue_reference)
             co_return std::move(initialValue);
         }();
 
-        [&]() {
-            EXPECT_EQ(2, statistics.instance_count);
-            EXPECT_EQ(1, statistics.move_construction_count);
-        }();
+        EXPECT_EQ(2, statistics.instance_count);
+        EXPECT_EQ(1, statistics.move_construction_count);
     }());
 
     EXPECT_TRUE(initialValue.moved_from());
@@ -294,22 +333,22 @@ ASYNC_TEST(task_test, Can_use_returned_rvalue_reference_with_same_address)
     lifetime_statistics statistics;
     lifetime_tracker initialValue = statistics.tracker();
 
-    co_await([&]() -> task<>
+    auto taskLambda = [&]() -> task<lifetime_tracker&&>
     {
-        [&](lifetime_tracker&& endValue) {
+        co_return std::move(initialValue);
+    };
 
-            endValue.use();
-            EXPECT_EQ(1, statistics.instance_count);
-            EXPECT_EQ(0, statistics.move_construction_count);
-        }(
-            co_await[&]() -> task<lifetime_tracker&&>
-        {
-            co_return std::move(initialValue);
-        }());
-    }());
+#if PHANTOM_COROUTINES_MSVC_INCORRECTLY_COPIES_CO_AWAIT_RVALUE_REFERENCE
+    auto&& endValue = std::move(co_await taskLambda());
+#else
+    auto&& endValue = co_await taskLambda();
+#endif
 
-    EXPECT_FALSE(initialValue.moved_from());
+    static_assert(std::same_as<lifetime_tracker&&, decltype(endValue)>);
+
     EXPECT_EQ(1, statistics.instance_count);
+    EXPECT_EQ(0, statistics.move_construction_count);
+    EXPECT_EQ(std::addressof(initialValue), std::addressof(endValue));
     EXPECT_FALSE(statistics.used_after_move);
 }
 

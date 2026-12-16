@@ -1,20 +1,23 @@
 #include <gtest/gtest.h>
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.async_manual_reset_event;
 import Phantom.Coroutines.shared_task;
 import Phantom.Coroutines.sync_wait;
 import Phantom.Coroutines.task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <chrono>
+#include <future>
 #include "Phantom.Coroutines/async_manual_reset_event.h"
 #include "Phantom.Coroutines/shared_task.h"
 #include "Phantom.Coroutines/sync_wait.h"
 #include "Phantom.Coroutines/task.h"
 #endif
-#include "detail/awaiters.h"
-#include <chrono>
-#include <future>
+#include "awaiters.h"
+#pragma warning (disable: 5028)
 
 using namespace Phantom::Coroutines;
 using namespace Phantom::Coroutines::detail;
@@ -149,7 +152,7 @@ TEST(as_future_test, rethrows_exception_thrown_by_task_lambda)
 
 TEST(as_future_test, rethrows_exception_thrown_by_await_resume)
 {
-    struct awaitable : std::suspend_never
+    struct awaitable : suspend_never
     {
         void await_resume() 
         { 

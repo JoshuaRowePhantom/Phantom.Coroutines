@@ -12,8 +12,8 @@ namespace Phantom::Coroutines::detail
 {
 
 template<
-    size_t Size,
-    size_t Alignment
+    std::size_t Size,
+    std::size_t Alignment
 >
 struct storage_for_impl
 {
@@ -36,8 +36,8 @@ template<
 > struct storage_for
     :
 public storage_for_impl<
-    std::max({ static_cast<size_t>(0), sizeof(TValues)... }),
-    std::max({ static_cast<size_t>(0), alignof(TValues)... })
+    std::max({ static_cast<std::size_t>(0), sizeof(TValues)... }),
+    std::max({ static_cast<std::size_t>(0), alignof(TValues)... })
 >,
 private immovable_object
 {

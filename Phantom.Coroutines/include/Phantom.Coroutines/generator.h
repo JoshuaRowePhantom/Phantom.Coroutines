@@ -145,7 +145,7 @@ template<
 
 public:
     typedef std::remove_reference_t<result_type> value_type;
-    typedef size_t difference_type;
+    typedef std::size_t difference_type;
     typedef std::add_lvalue_reference_t<result_type> reference;
     typedef std::input_iterator_tag iterator_category;
 

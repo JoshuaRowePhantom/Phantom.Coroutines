@@ -30,7 +30,8 @@ PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Result,
     is_continuation Continuation,
-    template<typename> typename PromiseBase
+    template<typename> typename PromiseBase,
+    auto Policy = Policies::unspecified{}
 > class core_task_promise;
 
 PHANTOM_COROUTINES_MODULE_EXPORT
@@ -55,7 +56,7 @@ public:
         Result value
     ) requires (!std::same_as<void, Result>)
     {
-        self.m_result.emplace<self.result_index>(std::move(value));
+        self.m_result.template emplace<self.result_index>(std::move(value));
     }
 
     void return_variant_result(
@@ -63,7 +64,7 @@ public:
         const Result& value
     )
     {
-        self.m_result.emplace<self.result_index>(value);
+        self.m_result.template emplace<self.result_index>(value);
     }
 };
 
@@ -89,8 +90,8 @@ public:
         std::exception_ptr
     >;
 
-    static constexpr size_t result_index = 1;
-    static constexpr size_t exception_index = 2;
+    static constexpr std::size_t result_index = 1;
+    static constexpr std::size_t exception_index = 2;
 
     result_variant_type m_result;
 
@@ -282,7 +283,8 @@ PHANTOM_COROUTINES_MODULE_EXPORT
 template<
     typename Result,
     is_continuation Continuation,
-    template<typename> typename PromiseBase
+    template<typename> typename PromiseBase,
+    auto Policy
 > class core_task_promise
     :
     public extensible_promise,
@@ -308,6 +310,7 @@ protected:
     }
 
 public:
+    static constexpr auto policy = Policy;
     using result_type = Result;
     using continuation_type = Continuation;
     using task_type = core_task<core_task_promise>;
@@ -395,6 +398,7 @@ public:
     using core_task::construct_from_base::construct_from_base;
     using single_owner_promise_handle = core_task::construct_from_base;
     using promise_type = Promise;
+    static constexpr auto policy = Promise::policy;
     static constexpr bool is_reusable = promise_type::is_reusable;
 
     auto when_ready(

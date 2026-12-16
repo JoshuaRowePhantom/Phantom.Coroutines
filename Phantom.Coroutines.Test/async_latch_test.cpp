@@ -4,10 +4,12 @@ import Phantom.Coroutines;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
 import Phantom.Coroutines.async_latch;
 import Phantom.Coroutines.async_scope;
+import Phantom.Coroutines.policies;
 import Phantom.Coroutines.task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
 #include "Phantom.Coroutines/async_latch.h"
 #include "Phantom.Coroutines/async_scope.h"
+#include "Phantom.Coroutines/policies.h"
 #include "Phantom.Coroutines/task.h"
 #endif
 
@@ -66,4 +68,20 @@ ASYNC_TEST(async_latch_test, latch_releases_at_count_less_than_0)
     co_await scope.join();
 }
 
-}
+static_assert(
+    default_async_latch_policy == async_latch_policy{ .event_type = Policies::policy_type<async_manual_reset_event<>>{} }
+);
+
+static_assert(
+    default_async_latch_policy + async_latch_policy{} == default_async_latch_policy
+);
+
+static_assert(
+    async_latch<>::policy == default_async_latch_policy
+);
+
+static_assert(
+    async_latch<async_latch_policy{}>::policy == default_async_latch_policy
+);
+
+} // namespace Phantom::Coroutines

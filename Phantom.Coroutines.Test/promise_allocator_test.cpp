@@ -1,14 +1,16 @@
 #include "async_test.h"
-#include <memory_resource>
 #if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
+import std;
 import Phantom.Coroutines;
 import Phantom.Coroutines.Test.pmr_task;
 #elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
 import Phantom.Coroutines.extensible_promise;
 import Phantom.Coroutines.promise_allocator;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.Test.pmr_task;
 #elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <memory_resource>
 #include "Phantom.Coroutines/extensible_promise.h"
 #include "Phantom.Coroutines/promise_allocator.h"
 #include "Phantom.Coroutines/task.h"
