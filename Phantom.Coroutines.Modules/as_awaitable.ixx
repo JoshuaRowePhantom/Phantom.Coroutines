@@ -1,291 +1,74 @@
-export module Phantom.System.Async;
+export module Phantom.Coroutines.as_awaitable;
 
 import std;
-export import Phantom.System.Coroutines;
+import Phantom.Coroutines.type_traits;
 
-export namespace Phantom
+namespace Phantom::Coroutines
 {
+export template<typename T>
+concept can_co_await = is_awaitable<T>;
 
 template<typename T>
-concept can_co_await = ::Phantom::System::Coroutines::is_awaitable<T>;
+inline constexpr bool can_co_await_v = can_co_await<T>;
 
-template<typename T>
-inline constexpr bool can_co_await_v = false;
+export template<typename Callable, typename... Args>
+inline constexpr bool has_co_awaitable_result_v =
+    can_co_await<std::invoke_result_t<Callable, Args...>>;
 
-template<can_co_await T>
-inline constexpr bool can_co_await_v<T> = true;
-
-template<
-    typename TCallable,
-    typename... TArgs
->
-inline constexpr bool has_co_awaitable_result_v = can_co_await_v<std::invoke_result<TCallable, TArgs...>::type>;
-
-template<
-    can_co_await T
->
-decltype(auto) as_awaitable(
-    T&& t)
+export template<can_co_await T>
+decltype(auto) as_awaitable(T&& value)
 {
-    return std::move(t);
+    return std::forward<T>(value);
 }
 
-template<
-    typename T
->
-class [[nodiscard]] simple_awaitable
-    : public std::suspend_never
+template<typename T>
+class [[nodiscard]] simple_awaitable : public std::suspend_never
 {
-    T m_t;
+    T m_value;
 
 public:
-    simple_awaitable(
-        T&& t)
-        : m_t(std::forward<T>(t))
-    {
-    }
+    explicit simple_awaitable(T&& value)
+        : m_value(std::forward<T>(value))
+    {}
 
     T&& await_resume() noexcept
     {
-        return std::forward<T>(m_t);
+        return std::forward<T>(m_value);
     }
+};
 
-    simple_awaitable& operator co_await() &&
+export template<typename T>
+    requires (!can_co_await<T>)
+auto as_awaitable(T&& value)
+{
+    return simple_awaitable<T>(std::forward<T>(value));
+}
+
+export template<typename From, typename To>
+concept as_awaitable_convertible_to = requires
+{
+    requires std::convertible_to<
+        awaitable_result_type_t<decltype(as_awaitable(std::declval<From>()))>, To>;
+};
+
+export template<typename Callable, typename... Args>
+decltype(auto) invoke_as_awaitable(Callable&& callable, Args&&... args)
+{
+    if constexpr (std::is_void_v<std::invoke_result_t<Callable, Args...>>)
     {
-        return *this;
+        std::invoke(std::forward<Callable>(callable), std::forward<Args>(args)...);
+        return std::suspend_never{};
     }
-};
-
-template<
-    typename T
->
-simple_awaitable<T> as_awaitable(
-    T&& t)
-{
-    return simple_awaitable<T>(std::forward<T>(t));
-}
-
-template<
-    typename From,
-    typename To
->
-concept as_awaitable_convertible_to = requires(From value)
-{
-    { ::Phantom::System::Coroutines::sync_wait(as_awaitable(value)) } -> std::convertible_to<To>;
-};
-
-template<
-    typename TCallable,
-    typename... TArgs
->
-auto invoke_as_awaitable(
-    TCallable callable,
-    TArgs&&... args)
-{
-    return as_awaitable(
-        std::invoke(
-            std::forward<TCallable>(callable),
-            std::forward<TArgs>(args)...));
-}
-
-template<
-    typename TFunctor
->
-auto run_async(
-    TFunctor functor)
-{
-    return ::Phantom::System::Coroutines::sync_wait(functor);
-}
-
-inline ::Phantom::System::Coroutines::task<> make_completed_task()
-{
-    co_return;
-}
-
-inline ::Phantom::System::Coroutines::shared_task<> make_completed_shared_task()
-{
-    co_return;
-}
-
-// Given two ordinary iterators, a key, and a possibly comparer that returns
-// true if *iterator < value, return the highest iterator not greater
-// than the value.
-// Any of these may be async:
-//   comparer.operator()
-//   TIterator::operator++()
-//   TIterator::operator+=()
-//   TIterator::operator-()
-//   TIterator::operator*()
-//   decltype(TIterator::operator*())
-template<
-    typename TIterator,
-    typename TKey,
-    typename TComparer
->
-::Phantom::System::Coroutines::task<TIterator> async_lower_bound(
-    TIterator first,
-    TIterator last,
-    const TKey& value,
-    TComparer lessThanComparer)
-{
-    auto count = co_await as_awaitable(last - first);
-
-    while (count > 0)
+    else if constexpr (std::is_lvalue_reference_v<std::invoke_result_t<Callable, Args...>>)
     {
-        auto iterator = first;
-        auto step = count / 2;
-
-        co_await as_awaitable(iterator += step);
-
-        auto isLessThan = co_await as_awaitable(lessThanComparer(
-            co_await as_awaitable(co_await as_awaitable(*iterator)),
-            value));
-
-        if (isLessThan)
-        {
-            first = co_await as_awaitable(++iterator);
-            count -= step + 1;
-        }
-        else
-        {
-            count = step;
-        }
+        return as_awaitable(
+            std::invoke(std::forward<Callable>(callable), std::forward<Args>(args)...));
     }
-
-    co_return first;
-}
-
-// Given two ordinary iterators, a key, and a co_awaitable comparer that returns
-// true if value < *iterator, return the lowest iterator not less
-// than the value.
-// Any of these may be async:
-//   comparer.operator()
-//   TIterator::operator++()
-//   TIterator::operator+=()
-//   TIterator::operator-()
-//   TIterator::operator*()
-//   decltype(TIterator::operator*())
-template<
-    typename TIterator,
-    typename TKey,
-    typename TComparer
->
-::Phantom::System::Coroutines::task<TIterator> async_upper_bound(
-    TIterator first,
-    TIterator last,
-    const TKey& value,
-    TComparer lessThanComparer)
-{
-    auto count = co_await as_awaitable(last - first);
-
-    while (count > 0)
+    else
     {
-        auto iterator = first;
-        auto step = count / 2;
-
-        co_await as_awaitable(iterator += step);
-
-        auto isLessThan = co_await as_awaitable(lessThanComparer(
-            value,
-            co_await as_awaitable(co_await as_awaitable(*iterator))));
-
-        if (!isLessThan)
-        {
-            first = co_await as_awaitable(++iterator);
-            count -= step + 1;
-        }
-        else
-        {
-            count = step;
-        }
-    }
-
-    co_return first;
-}
-
-template<
-    typename TAwaitable
->
-auto as_sync_awaitable(
-    TAwaitable&& awaitable)
-{
-    return ::Phantom::System::Coroutines::sync_wait(as_awaitable(std::forward<TAwaitable>(awaitable)));
-}
-
-template<
-    typename TCollection
->
-struct as_awaitable_async_enumerable_traits
-{
-    using begin_awaitable_type = decltype(as_awaitable(std::declval<TCollection>().begin()));
-    using iterator_type = ::Phantom::System::Coroutines::awaitable_result_type_t<begin_awaitable_type>;
-    using value_type = decltype(*std::declval<iterator_type>());
-};
-
-template<
-    typename TAsyncIterator
->
-concept as_awaitable_iterator =
-requires(TAsyncIterator iterator)
-{
-    { ++iterator } -> ::Phantom::System::Coroutines::is_awaitable;
-    { iterator == iterator } -> std::convertible_to<bool>;
-    { iterator != iterator } -> std::convertible_to<bool>;
-};
-
-template<
-    typename TCollection
->
-concept as_awaitable_async_enumerable =
-requires(TCollection collection)
-{
-    { as_sync_awaitable(collection.begin()) } -> as_awaitable_iterator;
-    { collection.end() };
-};
-
-template<
-    typename TAsyncIterator,
-    typename TValue
->
-concept as_awaitable_iterator_of =
-    as_awaitable_iterator<TAsyncIterator> &&
-requires(TAsyncIterator iterator)
-{
-    { *iterator } -> std::convertible_to<TValue>;
-};
-
-template<
-    typename TCollection,
-    typename TValue
->
-concept as_awaitable_async_enumerable_of =
-    as_awaitable_async_enumerable<TCollection> &&
-requires(TCollection collection)
-{
-    { as_sync_awaitable(collection.begin()) } -> as_awaitable_iterator_of<TValue>;
-};
-
-template<
-    as_awaitable_iterator TIterator
->
-::Phantom::System::Coroutines::task<> async_skip(
-    TIterator begin,
-    TIterator end)
-{
-    while (begin != end)
-    {
-        co_await as_awaitable(++begin);
+        auto result = as_awaitable(
+            std::invoke(std::forward<Callable>(callable), std::forward<Args>(args)...));
+        return result;
     }
 }
-
-template<
-    typename TEvent
->
-concept Event =
-    can_co_await<TEvent> &&
-requires(TEvent event)
-{
-    { event.set() };
-};
-
 }

@@ -1,8 +1,12 @@
-#include "StandardIncludes.h"
-import Phantom.System.Async;
+#include <gtest/gtest.h>
+import std;
+import Phantom.Coroutines;
 
-namespace Phantom
+namespace Phantom::Coroutines
 {
+namespace Coroutines = ::Phantom::Coroutines;
+template<typename Callable>
+auto run_async(Callable callable) { return sync_wait(std::move(callable)); }
 
 TEST(async_lower_bound_tests, can_find_lower_bound_in_empty_collection)
 {

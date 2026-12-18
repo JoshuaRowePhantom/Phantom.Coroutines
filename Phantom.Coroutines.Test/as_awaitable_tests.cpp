@@ -1,8 +1,10 @@
-#include "StandardIncludes.h"
-import Phantom.System.Async;
+#include <gtest/gtest.h>
+import std;
+import Phantom.Coroutines;
 
-namespace Phantom
+namespace Phantom::Coroutines
 {
+namespace Coroutines = ::Phantom::Coroutines;
 
 TEST(as_awaitable_tests, as_awaitable_can_return_ordinary_integer_value_without_waiting)
 {
@@ -48,7 +50,7 @@ TEST(as_awaitable_tests, as_awaitable_can_return_ordinary_class)
 
 TEST(as_awaitable_tests, as_awaitable_can_co_await_returned_value)
 {
-    run_async([]() -> Coroutines::task<>
+    sync_wait([]() -> Coroutines::task<>
     {
         auto result = co_await as_awaitable(
             std::string("foo"));
@@ -59,7 +61,7 @@ TEST(as_awaitable_tests, as_awaitable_can_co_await_returned_value)
 
 TEST(as_awaitable_tests, as_awaitable_can_co_await_returned_task)
 {
-    run_async([]() -> Coroutines::task<>
+    sync_wait([]() -> Coroutines::task<>
     {
         Coroutines::task<std::string> awaitable = as_awaitable(
             []() -> Coroutines::task<std::string>
@@ -70,6 +72,25 @@ TEST(as_awaitable_tests, as_awaitable_can_co_await_returned_task)
         auto result = co_await std::move(awaitable);
         EXPECT_EQ(std::string("foo"), result);
     });
+}
+
+TEST(as_awaitable_tests, preserves_lvalue_reference_and_owns_rvalue)
+{
+    int value = 5;
+    auto reference = as_awaitable(value);
+    reference.await_resume() = 7;
+    EXPECT_EQ(7, value);
+
+    auto owned = as_awaitable(std::string("owned"));
+    EXPECT_EQ("owned", owned.await_resume());
+}
+
+TEST(as_awaitable_tests, preserves_awaitable_lvalue_identity)
+{
+    auto original = []() -> reusable_task<int> { co_return 9; }();
+    static_assert(std::same_as<decltype(as_awaitable(original)), reusable_task<int>&>);
+    EXPECT_EQ(&original, &as_awaitable(original));
+    EXPECT_EQ(9, sync_wait(as_awaitable(original)));
 }
 
 }
