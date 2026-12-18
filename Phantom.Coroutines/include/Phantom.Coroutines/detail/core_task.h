@@ -239,6 +239,12 @@ template<
     :
     public core_task_variant_result<Result>
 {
+    template<typename>
+    friend class core_task_awaiter;
+
+protected:
+    bool m_completed = false;
+
 public:
     static constexpr bool is_reusable = true;
 };
@@ -324,6 +330,11 @@ public:
     auto final_suspend(
     ) noexcept
     {
+        if constexpr (PromiseBase<Result>::is_reusable)
+        {
+            // Early termination calls this without reaching the actual final-suspended state.
+            this->m_completed = true;
+        }
         return final_suspend_transfer{ continuation() };
     }
 
@@ -366,7 +377,14 @@ public:
     bool await_ready(
     ) const noexcept
     {
-        return !this->handle() || this->handle().done();
+        if constexpr (Promise::is_reusable)
+        {
+            return !this->handle() || this->handle().done() || this->promise().m_completed;
+        }
+        else
+        {
+            return !this->handle() || this->handle().done();
+        }
     }
 
     auto await_suspend(

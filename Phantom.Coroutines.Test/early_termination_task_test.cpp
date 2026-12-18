@@ -11,6 +11,7 @@ import Phantom.Coroutines.error_condition_early_termination;
 import Phantom.Coroutines.expected_early_termination;
 import Phantom.Coroutines.extensible_promise;
 import Phantom.Coroutines.policies;
+import Phantom.Coroutines.reusable_task;
 import Phantom.Coroutines.task;
 import Phantom.Coroutines.type_traits;
 import Phantom.Coroutines.Test.lifetime_tracker;
@@ -23,6 +24,7 @@ import Phantom.Coroutines.Test.lifetime_tracker;
 #include "Phantom.Coroutines/expected_early_termination.h"
 #include "Phantom.Coroutines/extensible_promise.h"
 #include "Phantom.Coroutines/policies.h"
+#include "Phantom.Coroutines/reusable_task.h"
 #include "Phantom.Coroutines/task.h"
 #include "Phantom.Coroutines/type_traits.h"
 #include "lifetime_tracker.h"
@@ -340,6 +342,18 @@ basic_task<
         await_all_await_transform
     >
 >;
+
+template<
+    typename Result,
+    typename Error = int
+> using expected_early_termination_reusable_task =
+basic_reusable_task<
+    derived_promise<
+        reusable_task_promise<std::expected<Result, Error>>,
+        expected_early_termination_transformer,
+        await_all_await_transform
+    >
+>;
 }
 
 ASYNC_TEST(expected_early_termination_ordinary_task_test, can_complete_task_and_resume_caller_with_error)
@@ -370,6 +384,87 @@ ASYNC_TEST(expected_early_termination_ordinary_task_test, can_complete_task_and_
 
     auto result = co_await lambda2();
     EXPECT_EQ(result, (std::expected<long, int>(6)));
+}
+
+ASYNC_TEST(expected_early_termination_reusable_task_test, error_result_can_be_awaited_repeatedly)
+{
+    lifetime_statistics statistics;
+    int executions = 0;
+    bool continued = false;
+    auto createTask = [&]() -> expected_early_termination_reusable_task<int, std::string>
+    {
+        auto tracker = statistics.tracker();
+        ++executions;
+        co_await std::expected<int, std::string>{ std::unexpect, "cancelled" };
+        continued = true;
+        co_return 42;
+    };
+
+    {
+        auto pending = createTask();
+        EXPECT_FALSE(pending.when_ready().await_ready());
+        EXPECT_EQ(co_await pending, (std::expected<int, std::string>{ std::unexpect, "cancelled" }));
+        if (!pending.when_ready().await_ready())
+        {
+            ADD_FAILURE() << "Early-terminated reusable task must remain ready";
+            co_return;
+        }
+        co_await pending.when_ready();
+        EXPECT_EQ(co_await pending, (std::expected<int, std::string>{ std::unexpect, "cancelled" }));
+        EXPECT_EQ(co_await pending, (std::expected<int, std::string>{ std::unexpect, "cancelled" }));
+        EXPECT_FALSE(continued);
+        EXPECT_EQ(1, executions);
+        EXPECT_EQ(1u, statistics.instance_count);
+        EXPECT_EQ(0u, statistics.destruction_count);
+    }
+
+    EXPECT_EQ(0u, statistics.instance_count);
+    EXPECT_EQ(1u, statistics.destruction_count);
+}
+
+ASYNC_TEST(expected_early_termination_reusable_task_test, void_error_remains_ready_after_when_ready)
+{
+    int executions = 0;
+    bool continued = false;
+    auto createTask = [&]() -> expected_early_termination_reusable_task<void>
+    {
+        ++executions;
+        co_await std::expected<void, int>{ std::unexpect, 7 };
+        continued = true;
+        co_return std::expected<void, int>{};
+    };
+
+    auto pending = createTask();
+    co_await pending.when_ready();
+    if (!pending.when_ready().await_ready())
+    {
+        ADD_FAILURE() << "when_ready must observe early error completion";
+        co_return;
+    }
+    EXPECT_EQ(co_await pending, (std::expected<void, int>{ std::unexpect, 7 }));
+    EXPECT_EQ(co_await pending, (std::expected<void, int>{ std::unexpect, 7 }));
+    EXPECT_EQ(co_await pending, (std::expected<void, int>{ std::unexpect, 7 }));
+    EXPECT_FALSE(continued);
+    EXPECT_EQ(1, executions);
+}
+
+ASYNC_TEST(expected_early_termination_reusable_task_test, successful_result_can_be_awaited_repeatedly)
+{
+    int executions = 0;
+    auto createTask = [&]() -> expected_early_termination_reusable_task<int>
+    {
+        ++executions;
+        auto value = co_await std::expected<int, int>{ 41 };
+        co_return value + 1;
+    };
+
+    auto pending = createTask();
+    EXPECT_FALSE(pending.when_ready().await_ready());
+    EXPECT_EQ(co_await pending, (std::expected<int, int>{ 42 }));
+    EXPECT_TRUE(pending.when_ready().await_ready());
+    EXPECT_EQ(co_await pending, (std::expected<int, int>{ 42 }));
+    EXPECT_EQ(co_await pending, (std::expected<int, int>{ 42 }));
+    EXPECT_EQ(1, executions);
 }
 
 }
