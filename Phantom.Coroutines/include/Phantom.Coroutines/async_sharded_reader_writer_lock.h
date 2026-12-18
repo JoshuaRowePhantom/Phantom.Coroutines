@@ -267,7 +267,7 @@ private:
             operation.await_resume();
         }
 
-        static void commit_locks()
+        static inline void commit_locks()
         {
         }
     };
