@@ -1,21 +1,16 @@
-module;
-
-#include <concepts>
-#include <limits>
-#include <memory>
-
 export module Phantom.System.Batching;
 
-export import Phantom.Coroutines;
+import std;
+export import Phantom.System.Coroutines;
 import Phantom.System.Async;
 
 export namespace Phantom::Coroutines
 {
 
 template<
-    typename SequenceBarrier = async_sequence_barrier<>,
-    typename Task = task<>,
-    typename AsyncScope = async_scope<>
+    typename SequenceBarrier = ::Phantom::System::Coroutines::async_sequence_barrier<>,
+    typename Task = ::Phantom::System::Coroutines::task<>,
+    typename AsyncScope = ::Phantom::System::Coroutines::async_scope<>
 >
 class batching_worker
 {
@@ -66,12 +61,12 @@ class batching_worker
     using completed_awaiter_type = decltype(m_state->m_completed.wait_until_published({}));
 
     struct [[nodiscard]] awaiter
-        : public awaiter_wrapper<completed_awaiter_type>
+        : public ::Phantom::System::Coroutines::awaiter_wrapper<completed_awaiter_type>
     {
         awaiter(
             batching_worker& worker,
             value_type completedValue)
-            : awaiter_wrapper<completed_awaiter_type>(
+            : ::Phantom::System::Coroutines::awaiter_wrapper<completed_awaiter_type>(
                 [&]
                 {
                     return worker.m_state->m_completed.wait_until_published(completedValue);
@@ -81,7 +76,7 @@ class batching_worker
 
         void await_resume()
         {
-            awaiter_wrapper<completed_awaiter_type>::awaiter().await_resume();
+            ::Phantom::System::Coroutines::awaiter_wrapper<completed_awaiter_type>::awaiter().await_resume();
         }
     };
 
@@ -118,5 +113,17 @@ public:
         return m_state->m_runScope.join();
     }
 };
+
+}
+
+export namespace Phantom::System::Coroutines
+{
+
+template<
+    typename SequenceBarrier = async_sequence_barrier<>,
+    typename Task = task<>,
+    typename AsyncScope = async_scope<>
+>
+using batching_worker = ::Phantom::Coroutines::batching_worker<SequenceBarrier, Task, AsyncScope>;
 
 }

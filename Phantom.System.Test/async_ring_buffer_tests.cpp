@@ -1,7 +1,7 @@
 #include "StandardIncludes.h"
 #if 0
 #include "Phantom.System/async_ring_buffer.h"
-#include <cppcoro/async_scope.hpp>
+import Phantom.System.Coroutines;
 
 namespace Phantom
 {
@@ -12,7 +12,7 @@ TEST(async_ring_buffer_tests, CanCreateAndDestroy)
 
 TEST(async_ring_buffer_tests, CanCompleteEmptyBuffer)
 {
-    run_async([]()->cppcoro::task<>
+    run_async([]()->System::Coroutines::task<>
     {
         async_ring_buffer<int> buffer(1);
 
@@ -25,15 +25,15 @@ TEST(async_ring_buffer_tests, CanCompleteEmptyBuffer)
 
 TEST(async_ring_buffer_tests, CanPublishUntilBufferIsFull_Then_Can_Enumerate)
 {
-    run_async([]()->cppcoro::task<>
+    run_async([]()->System::Coroutines::task<>
     {
         async_ring_buffer<int> buffer(4);
 
-        cppcoro::async_scope asyncScope;
+        System::Coroutines::async_scope<> asyncScope;
 
         auto addValueLambda = [&](
             int value)
-            -> cppcoro::shared_task<>
+            -> System::Coroutines::shared_task<>
         {
             co_await buffer.push(
                 value);
@@ -94,11 +94,11 @@ TEST(async_ring_buffer_tests, CanPublishUntilBufferIsFull_Then_Can_Enumerate)
 
 TEST(async_ring_buffer_tests, CanRestartEnumeration_by_calling_begin_multiple_times)
 {
-    run_async([]()->cppcoro::task<>
+    run_async([]()->System::Coroutines::task<>
     {
         async_ring_buffer<int> buffer(1);
 
-        cppcoro::async_scope scope;
+        System::Coroutines::async_scope<> scope;
         scope.spawn(buffer.push(0));
         scope.spawn(buffer.push(1));
         scope.spawn(buffer.push(2));
@@ -127,7 +127,7 @@ TEST(async_ring_buffer_tests, CanRestartEnumeration_by_calling_begin_multiple_ti
 //
 //TEST(async_ring_buffer_tests, Can_enumerate_object_in_place)
 //{
-//    run_async([]()->cppcoro::task<>
+//    run_async([]()->System::Coroutines::task<>
 //    {
 //        async_ring_buffer<value> buffer(1);
 //

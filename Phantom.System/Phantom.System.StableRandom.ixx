@@ -1,8 +1,6 @@
-module;
-
-#include <random>
-
 export module Phantom.System.StableRandom;
+
+import std;
 
 export namespace Phantom
 {

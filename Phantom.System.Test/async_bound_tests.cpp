@@ -1,6 +1,5 @@
 #include "StandardIncludes.h"
 import Phantom.System.Async;
-#include <vector>
 
 namespace Phantom
 {

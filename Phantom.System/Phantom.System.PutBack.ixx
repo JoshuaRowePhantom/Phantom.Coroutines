@@ -1,9 +1,6 @@
-module;
-
-#include <type_traits>
-#include <utility>
-
 export module Phantom.System.PutBack;
+
+import std;
 
 export namespace Phantom
 {

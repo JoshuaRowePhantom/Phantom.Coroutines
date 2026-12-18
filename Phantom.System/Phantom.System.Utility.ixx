@@ -1,15 +1,6 @@
-module;
-
-#include <concepts>
-#include <cstddef>
-#include <functional>
-#include <memory>
-#include <span>
-#include <type_traits>
-#include <utility>
-
 export module Phantom.System.Utility;
 
+import std;
 import Phantom.System.Concepts;
 
 export namespace Phantom
@@ -195,5 +186,13 @@ std::shared_ptr<T> make_shared_with_strong_reference(
         & holder->m_value,
     };
 }
+
+}
+
+namespace Phantom::detail
+{
+
+empty has_exception;
+empty has_value;
 
 }

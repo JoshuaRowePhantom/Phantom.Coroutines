@@ -1,26 +1,24 @@
 module;
 
 #include <intrin.h>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
 
 export module Phantom.System.Crc32;
+
+import std;
 
 export namespace Phantom
 {
 
 template<
-    uint32_t InitRemainder,
-    uint32_t FinalXor
+    std::uint32_t InitRemainder,
+    std::uint32_t FinalXor
 >
 class crc32
 {
-    static constexpr uint32_t HardwareFinalXor = 0xffffffff;
+    static constexpr std::uint32_t HardwareFinalXor = 0xffffffff;
 
 public:
-    using value_type = uint32_t;
+    using value_type = std::uint32_t;
 
     void process_byte(unsigned char byte)
     {
@@ -60,25 +58,25 @@ public:
 private:
     value_type m_remainder = InitRemainder;
 
-    template<size_t blockSize, size_t currentOffset>
-    uint32_t process_block(
-        uintptr_t bufferInt
+    template<std::size_t blockSize, std::size_t currentOffset>
+    std::uint32_t process_block(
+        std::uintptr_t bufferInt
     )
     {
         if constexpr (currentOffset == 0)
         {
-            return static_cast<uint32_t>(
+            return static_cast<std::uint32_t>(
                 _mm_crc32_u64(
                     m_remainder,
-                    *reinterpret_cast<const uint64_t*>(bufferInt + currentOffset))
+                    *reinterpret_cast<const std::uint64_t*>(bufferInt + currentOffset))
                 );
         }
         else
         {
-            return static_cast<uint32_t>(
+            return static_cast<std::uint32_t>(
                 _mm_crc32_u64(
                     process_block<blockSize, currentOffset - 8>(bufferInt),
-                    *reinterpret_cast<const uint64_t*>(bufferInt + currentOffset))
+                    *reinterpret_cast<const std::uint64_t*>(bufferInt + currentOffset))
                 );
         }
     }
@@ -88,8 +86,8 @@ private:
         const unsigned char* bufferEnd
     )
     {
-        uintptr_t bufferInt = reinterpret_cast<uintptr_t>(bufferStart);
-        uintptr_t bufferEndInt = reinterpret_cast<uintptr_t>(bufferEnd);
+        std::uintptr_t bufferInt = reinterpret_cast<std::uintptr_t>(bufferStart);
+        std::uintptr_t bufferEndInt = reinterpret_cast<std::uintptr_t>(bufferEnd);
 
         while ((bufferInt + 8) <= bufferEndInt)
         {
@@ -156,8 +154,8 @@ private:
         const char* buffer,
         std::size_t byte_count)
     {
-        uintptr_t bufferInt = reinterpret_cast<uintptr_t>(buffer);
-        uintptr_t bufferEndInt = reinterpret_cast<uintptr_t>(buffer + byte_count);
+        std::uintptr_t bufferInt = reinterpret_cast<std::uintptr_t>(buffer);
+        std::uintptr_t bufferEndInt = reinterpret_cast<std::uintptr_t>(buffer + byte_count);
 
         if (bufferEndInt - bufferInt < 8)
         {
@@ -211,13 +209,13 @@ private:
 };
 
 template<
-    size_t BufferSize,
+    std::size_t BufferSize,
     typename Crc
 > class buffered_crc
 {
     mutable Crc m_crc;
     std::array<char, BufferSize> m_buffer;
-    mutable size_t m_bufferOffset = 0;
+    mutable std::size_t m_bufferOffset = 0;
 
 public:
     using value_type = typename Crc::value_type;
@@ -243,7 +241,7 @@ public:
     {
         if (m_bufferOffset + byte_count < BufferSize)
         {
-            memcpy(m_buffer.data() + m_bufferOffset, buffer, byte_count);
+            std::memcpy(m_buffer.data() + m_bufferOffset, buffer, byte_count);
             m_bufferOffset += byte_count;
         }
         else

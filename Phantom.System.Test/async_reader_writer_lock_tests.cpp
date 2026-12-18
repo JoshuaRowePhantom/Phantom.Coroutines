@@ -1,7 +1,7 @@
 #include "StandardIncludes.h"
 #include "async_test.h"
 import Phantom.System.AsyncLocking;
-import Phantom.Coroutines;
+import Phantom.System.Coroutines;
 
 namespace Phantom
 {

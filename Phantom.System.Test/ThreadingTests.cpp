@@ -1,13 +1,12 @@
 #include "gtest/gtest.h"
-#include <string>
+import std;
+import Phantom.System.Coroutines;
 
 TEST(ThreadingTests, First)
 {
     EXPECT_TRUE(true);
 }
 
-//#include <cppcoro/when_all.hpp>
-import Phantom.Coroutines;
 
 TEST(test_whenall, foo)
 {

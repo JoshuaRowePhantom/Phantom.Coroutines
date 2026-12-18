@@ -1,9 +1,6 @@
-module;
-
-#include <memory>
-#include <utility>
-
 export module Phantom.System.PooledPtr;
+
+import std;
 
 import Phantom.System.Utility;
 

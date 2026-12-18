@@ -1,11 +1,6 @@
-module;
-
-#include <memory>
-#include <tuple>
-#include <type_traits>
-#include <utility>
-
 export module Phantom.System.ServiceProvider;
+
+import std;
 
 export namespace Phantom
 {
@@ -60,13 +55,13 @@ struct service_list_type
 
 template<
     typename... TOverrideServices,
-    size_t... CompatibleIndices,
-    size_t IndexToCheck
+    std::size_t... CompatibleIndices,
+    std::size_t IndexToCheck
 > constexpr auto GetCompatibleIndicesForOverrides(
     service_list_type<> originalServices,
     service_list_type<TOverrideServices...> overrideServices,
-    std::integer_sequence<size_t, CompatibleIndices...> validOriginalServiceIndices,
-    std::integral_constant<size_t, IndexToCheck> indexToCheck
+    std::integer_sequence<std::size_t, CompatibleIndices...> validOriginalServiceIndices,
+    std::integral_constant<std::size_t, IndexToCheck> indexToCheck
 )
 {
     return validOriginalServiceIndices;
@@ -76,13 +71,13 @@ template<
     typename TOriginalService,
     typename... TOriginalServices,
     typename... TOverrideServices,
-    size_t... CompatibleIndices,
-    size_t IndexToCheck
+    std::size_t... CompatibleIndices,
+    std::size_t IndexToCheck
 > constexpr auto GetCompatibleIndicesForOverrides(
     service_list_type<TOriginalService, TOriginalServices...> originalServices,
     service_list_type<TOverrideServices...> overrideServices,
-    std::integer_sequence<size_t, CompatibleIndices...> validOriginalServiceIndices,
-    std::integral_constant<size_t, IndexToCheck> indexToCheck
+    std::integer_sequence<std::size_t, CompatibleIndices...> validOriginalServiceIndices,
+    std::integral_constant<std::size_t, IndexToCheck> indexToCheck
 )
 {
     if constexpr (ServiceIsCompatibleWithOtherServices<TOriginalService, TOverrideServices...>)
@@ -90,8 +85,8 @@ template<
         return GetCompatibleIndicesForOverrides(
             service_list_type<TOriginalServices...>(),
             overrideServices,
-            std::integer_sequence<size_t, CompatibleIndices..., IndexToCheck>(),
-            std::integral_constant<size_t, IndexToCheck + 1>()
+            std::integer_sequence<std::size_t, CompatibleIndices..., IndexToCheck>(),
+            std::integral_constant<std::size_t, IndexToCheck + 1>()
         );
     }
     else
@@ -99,8 +94,8 @@ template<
         return GetCompatibleIndicesForOverrides(
             service_list_type<TOriginalServices...>(),
             overrideServices,
-            std::integer_sequence<size_t, CompatibleIndices...>(),
-            std::integral_constant<size_t, IndexToCheck + 1>()
+            std::integer_sequence<std::size_t, CompatibleIndices...>(),
+            std::integral_constant<std::size_t, IndexToCheck + 1>()
         );
     }
 }
@@ -116,8 +111,8 @@ template<
     return GetCompatibleIndicesForOverrides(
         originalServices,
         overrideServices,
-        std::integer_sequence<size_t>(),
-        std::integral_constant<size_t, 0>()
+        std::integer_sequence<std::size_t>(),
+        std::integral_constant<std::size_t, 0>()
     );
 }
 
@@ -143,11 +138,11 @@ private:
     tuple_type m_tuple;
 
     template<
-        size_t... OriginalServiceIndices,
+        std::size_t... OriginalServiceIndices,
         typename... TNewServices
     > auto override_services(
         const service_provider<TNewServices...>& serviceProvider,
-        std::integer_sequence<size_t, OriginalServiceIndices...> indices
+        std::integer_sequence<std::size_t, OriginalServiceIndices...> indices
         ) const
     {
         return service_provider<

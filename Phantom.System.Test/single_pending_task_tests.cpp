@@ -1,7 +1,7 @@
 #include "StandardIncludes.h"
 import Phantom.System.Async;
 import Phantom.System.SinglePendingTask;
-import Phantom.Coroutines;
+import Phantom.System.Coroutines;
 
 namespace Phantom
 {

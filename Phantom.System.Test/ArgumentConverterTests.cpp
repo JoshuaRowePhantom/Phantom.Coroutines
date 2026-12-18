@@ -1,5 +1,4 @@
 #include "StandardIncludes.h"
-#include <string>
 import Phantom.System.Functional;
 
 namespace Phantom

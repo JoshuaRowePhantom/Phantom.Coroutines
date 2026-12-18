@@ -1,8 +1,6 @@
-module;
-
-#include <atomic>
-
 export module Phantom.System.Atomic;
+
+import std;
 
 export namespace Phantom
 {

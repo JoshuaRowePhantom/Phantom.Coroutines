@@ -1,20 +1,13 @@
-module;
-
-#include <concepts>
-#include <coroutine>
-#include <functional>
-#include <type_traits>
-#include <utility>
-
 export module Phantom.System.Async;
 
-export import Phantom.Coroutines;
+import std;
+export import Phantom.System.Coroutines;
 
 export namespace Phantom
 {
 
 template<typename T>
-concept can_co_await = ::Phantom::Coroutines::is_awaitable<T>;
+concept can_co_await = ::Phantom::System::Coroutines::is_awaitable<T>;
 
 template<typename T>
 inline constexpr bool can_co_await_v = false;
@@ -78,7 +71,7 @@ template<
 >
 concept as_awaitable_convertible_to = requires(From value)
 {
-    { ::Phantom::Coroutines::sync_wait(as_awaitable(value)) } -> std::convertible_to<To>;
+    { ::Phantom::System::Coroutines::sync_wait(as_awaitable(value)) } -> std::convertible_to<To>;
 };
 
 template<
@@ -101,15 +94,15 @@ template<
 auto run_async(
     TFunctor functor)
 {
-    return ::Phantom::Coroutines::sync_wait(functor);
+    return ::Phantom::System::Coroutines::sync_wait(functor);
 }
 
-inline ::Phantom::Coroutines::task<> make_completed_task()
+inline ::Phantom::System::Coroutines::task<> make_completed_task()
 {
     co_return;
 }
 
-inline ::Phantom::Coroutines::shared_task<> make_completed_shared_task()
+inline ::Phantom::System::Coroutines::shared_task<> make_completed_shared_task()
 {
     co_return;
 }
@@ -129,7 +122,7 @@ template<
     typename TKey,
     typename TComparer
 >
-::Phantom::Coroutines::task<TIterator> async_lower_bound(
+::Phantom::System::Coroutines::task<TIterator> async_lower_bound(
     TIterator first,
     TIterator last,
     const TKey& value,
@@ -177,7 +170,7 @@ template<
     typename TKey,
     typename TComparer
 >
-::Phantom::Coroutines::task<TIterator> async_upper_bound(
+::Phantom::System::Coroutines::task<TIterator> async_upper_bound(
     TIterator first,
     TIterator last,
     const TKey& value,
@@ -216,7 +209,7 @@ template<
 auto as_sync_awaitable(
     TAwaitable&& awaitable)
 {
-    return ::Phantom::Coroutines::sync_wait(as_awaitable(std::forward<TAwaitable>(awaitable)));
+    return ::Phantom::System::Coroutines::sync_wait(as_awaitable(std::forward<TAwaitable>(awaitable)));
 }
 
 template<
@@ -225,7 +218,7 @@ template<
 struct as_awaitable_async_enumerable_traits
 {
     using begin_awaitable_type = decltype(as_awaitable(std::declval<TCollection>().begin()));
-    using iterator_type = ::Phantom::Coroutines::awaitable_result_type_t<begin_awaitable_type>;
+    using iterator_type = ::Phantom::System::Coroutines::awaitable_result_type_t<begin_awaitable_type>;
     using value_type = decltype(*std::declval<iterator_type>());
 };
 
@@ -235,7 +228,7 @@ template<
 concept as_awaitable_iterator =
 requires(TAsyncIterator iterator)
 {
-    { ++iterator } -> ::Phantom::Coroutines::is_awaitable;
+    { ++iterator } -> ::Phantom::System::Coroutines::is_awaitable;
     { iterator == iterator } -> std::convertible_to<bool>;
     { iterator != iterator } -> std::convertible_to<bool>;
 };
@@ -275,7 +268,7 @@ requires(TCollection collection)
 template<
     as_awaitable_iterator TIterator
 >
-::Phantom::Coroutines::task<> async_skip(
+::Phantom::System::Coroutines::task<> async_skip(
     TIterator begin,
     TIterator end)
 {

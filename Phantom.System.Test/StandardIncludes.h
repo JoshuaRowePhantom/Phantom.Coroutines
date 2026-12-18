@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gtest/gtest.h>
+import std;
 import Phantom.System.Utility;
 
 #ifdef NDEBUG

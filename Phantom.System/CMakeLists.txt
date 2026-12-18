@@ -1,9 +1,8 @@
-cmake_minimum_required (VERSION 3.24)
+cmake_minimum_required (VERSION 4.5)
 
 add_library (
     Phantom.System
     STATIC
-    "Utility.cpp"
 )
 
 target_sources(
@@ -12,6 +11,7 @@ target_sources(
     FILE_SET CXX_MODULES
     TYPE CXX_MODULES
     FILES
+    "Coroutines.ixx"
     "Phantom.System.Async.ixx"
     "Phantom.System.AsyncMerge.ixx"
     "Phantom.System.AsyncLocking.ixx"
@@ -37,6 +37,18 @@ target_link_libraries(
     Phantom.System
     Phantom.Coroutines.Modules
 )
+
+# MSVC treats .ixx as an interface even for module implementation units.
+set(single_pending_task_impl "Phantom.System.SinglePendingTask.Impl.ixx")
+if(MSVC)
+    configure_file(
+        "${single_pending_task_impl}"
+        "${CMAKE_CURRENT_BINARY_DIR}/Phantom.System.SinglePendingTask.Impl.cpp"
+        COPYONLY
+    )
+    set(single_pending_task_impl "${CMAKE_CURRENT_BINARY_DIR}/Phantom.System.SinglePendingTask.Impl.cpp")
+endif()
+target_sources(Phantom.System PRIVATE "${single_pending_task_impl}")
 
 target_include_directories(
     Phantom.System

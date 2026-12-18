@@ -1,10 +1,6 @@
-module;
-
-#include <functional>
-#include <type_traits>
-#include <utility>
-
 export module Phantom.System.Functional;
+
+import std;
 
 export namespace Phantom
 {

@@ -1,9 +1,6 @@
-module;
-
-#include <optional>
-#include <utility>
-
 export module Phantom.System.Scope;
+
+import std;
 
 export namespace Phantom
 {

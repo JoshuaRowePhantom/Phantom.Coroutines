@@ -2,6 +2,22 @@
 #include "async_test.h"
 import Phantom.System.Batching;
 
+static_assert(std::same_as<
+    Phantom::System::Coroutines::batching_worker<>,
+    Phantom::Coroutines::batching_worker<>>);
+static_assert(std::same_as<
+    Phantom::System::Coroutines::task<int>,
+    Phantom::Coroutines::task<int>>);
+static_assert(std::same_as<
+    Phantom::System::Coroutines::async_sequence_barrier<std::uint64_t>,
+    Phantom::Coroutines::async_sequence_barrier<std::uint64_t>>);
+static_assert(std::same_as<
+    Phantom::System::Coroutines::async_manual_reset_event<
+        Phantom::System::Coroutines::async_manual_reset_event_policy{
+            .awaiter_cardinality = Phantom::System::Coroutines::single_awaiter{}}>
+        ::continuation_type,
+    Phantom::Coroutines::async_manual_reset_event<>::continuation_type>);
+
 namespace Phantom::Coroutines
 {
 ASYNC_TEST(batching_worker_tests, batching_worker_runs_one_at_a_time_until_joined)

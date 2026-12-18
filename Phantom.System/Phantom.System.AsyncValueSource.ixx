@@ -1,12 +1,7 @@
-module;
-
-#include <exception>
-#include <utility>
-#include <variant>
-
 export module Phantom.System.AsyncValueSource;
 
-import Phantom.Coroutines;
+import std;
+export import Phantom.System.Coroutines;
 
 export namespace Phantom
 {
@@ -22,7 +17,7 @@ template<
 class async_value_source
 {
     std::variant<std::exception_ptr, T> m_value;
-    Coroutines::async_manual_reset_event<> m_complete;
+    System::Coroutines::async_manual_reset_event<> m_complete;
 
 public:
     async_value_source()
@@ -55,7 +50,7 @@ public:
     }
 
     [[nodiscard]]
-    Coroutines::task<T&> wait()
+    System::Coroutines::task<T&> wait()
     {
         co_await m_complete;
         if (m_value.index() == 0)

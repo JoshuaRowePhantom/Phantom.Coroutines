@@ -1,4 +1,4 @@
-#include <span>
+import std;
 
 import Phantom.System.Concepts;
 

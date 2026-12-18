@@ -1,9 +1,6 @@
-module;
-
-#include <span>
-#include <type_traits>
-
 export module Phantom.System.Concepts;
+
+import std;
 
 export namespace Phantom
 {
@@ -36,7 +33,7 @@ template<
 > constexpr bool is_span_v = false;
 
 template<
-    typename T, size_t extent
+    typename T, std::size_t extent
 > constexpr bool is_span_v<std::span<T, extent>> = true;
 }
 

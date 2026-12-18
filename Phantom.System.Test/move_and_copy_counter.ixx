@@ -1,8 +1,6 @@
-module;
-
-#include <memory>
-
 export module Phantom.System.Test.MoveAndCopyCounter;
+
+import std;
 
 export namespace Phantom
 {

@@ -1,12 +1,7 @@
-module;
-
-#include <atomic>
-#include <cstdint>
-#include <utility>
-
 export module Phantom.System.EncompassingPendingTask;
 
-import Phantom.Coroutines;
+import std;
+export import Phantom.System.Coroutines;
 
 export namespace Phantom
 {
@@ -17,18 +12,18 @@ template<
 class encompassing_pending_task
 {
 private:
-    Phantom::Coroutines::async_sequence_barrier<TSequenceNumber> m_sequenceBarrier;
+    Phantom::System::Coroutines::async_sequence_barrier<TSequenceNumber> m_sequenceBarrier;
     std::atomic<TSequenceNumber> m_nextSequenceNumber;
 
     template<
         typename TAwaitable
-    > Phantom::Coroutines::task<> run(
+    > Phantom::System::Coroutines::task<> run(
         TAwaitable awaitable,
         TSequenceNumber sequenceNumberToWaitFor,
         TSequenceNumber sequenceNumberOfThisOperation
     )
     {
-        auto task = Phantom::Coroutines::make_task_wrapper<Phantom::Coroutines::reusable_task>(
+        auto task = Phantom::System::Coroutines::make_task_wrapper<Phantom::System::Coroutines::reusable_task>(
             std::move(awaitable));
 
         co_await task.when_ready();
@@ -55,7 +50,7 @@ public:
     template<
         typename TAwaitable
     >
-    Phantom::Coroutines::task<> spawn(
+    Phantom::System::Coroutines::task<> spawn(
         TAwaitable awaitable)
     {
         auto sequenceNumberToWaitFor = m_nextSequenceNumber.fetch_add(
@@ -72,7 +67,7 @@ public:
         );
     }
 
-    Phantom::Coroutines::task<> join()
+    Phantom::System::Coroutines::task<> join()
     {
         co_await m_sequenceBarrier.wait_until_published(
             m_nextSequenceNumber.load(std::memory_order_acquire));
