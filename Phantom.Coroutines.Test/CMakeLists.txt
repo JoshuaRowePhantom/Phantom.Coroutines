@@ -96,6 +96,15 @@ endif()
 
 target_sources(
     Phantom.Coroutines.Modules.Test
+    PRIVATE
+    "as_awaitable_tests.cpp"
+    "invoke_as_awaitable_tests.cpp"
+    "async_bound_tests.cpp"
+    "async_utility_concept_tests.cpp"
+)
+
+target_sources(
+    Phantom.Coroutines.Modules.Test
     PUBLIC
     FILE_SET CXX_MODULES
     TYPE CXX_MODULES

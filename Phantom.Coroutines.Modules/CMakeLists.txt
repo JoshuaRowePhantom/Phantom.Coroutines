@@ -18,6 +18,8 @@ target_sources(
     TYPE CXX_MODULES
     FILES
     "aligned_array.ixx"
+    "as_awaitable.ixx"
+    "async_algorithms.ixx"
     "assert_same_thread.ixx"
     "async_atomic.ixx"
     "async_auto_reset_event.ixx"

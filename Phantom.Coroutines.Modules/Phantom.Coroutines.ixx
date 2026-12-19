@@ -1,6 +1,8 @@
 export module Phantom.Coroutines;
 import std;
 export import Phantom.Coroutines.aligned_array;
+export import Phantom.Coroutines.as_awaitable;
+export import Phantom.Coroutines.async_algorithms;
 export import Phantom.Coroutines.assert_same_thread;
 export import Phantom.Coroutines.async_atomic;
 export import Phantom.Coroutines.async_auto_reset_event;
