@@ -8,13 +8,6 @@ namespace Phantom::Coroutines
 export template<typename T>
 concept can_co_await = is_awaitable<T>;
 
-template<typename T>
-inline constexpr bool can_co_await_v = can_co_await<T>;
-
-export template<typename Callable, typename... Args>
-inline constexpr bool has_co_awaitable_result_v =
-    can_co_await<std::invoke_result_t<Callable, Args...>>;
-
 export template<can_co_await T>
 decltype(auto) as_awaitable(T&& value)
 {
