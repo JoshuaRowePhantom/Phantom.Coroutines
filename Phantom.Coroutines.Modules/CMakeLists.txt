@@ -18,8 +18,6 @@ target_sources(
     TYPE CXX_MODULES
     FILES
     "aligned_array.ixx"
-    "as_awaitable.ixx"
-    "async_algorithms.ixx"
     "assert_same_thread.ixx"
     "async_atomic.ixx"
     "async_auto_reset_event.ixx"
@@ -36,6 +34,7 @@ target_sources(
     "atomic_state.ixx"
     "await_all_await_transform.ixx"
     "await_none_await_transform.ixx"
+    "awaitable_value.ixx"
     "awaiter_list.ixx"
     "awaiter_wrapper.ixx"
     "config_globals.ixx"

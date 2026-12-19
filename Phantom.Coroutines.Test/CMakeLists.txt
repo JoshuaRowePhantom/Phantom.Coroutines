@@ -97,10 +97,7 @@ endif()
 target_sources(
     Phantom.Coroutines.Modules.Test
     PRIVATE
-    "as_awaitable_tests.cpp"
-    "invoke_as_awaitable_tests.cpp"
-    "async_bound_tests.cpp"
-    "async_utility_concept_tests.cpp"
+    "awaitable_value_test.cpp"
 )
 
 target_sources(
