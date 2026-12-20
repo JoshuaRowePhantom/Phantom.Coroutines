@@ -34,6 +34,7 @@ target_sources(
     "atomic_state.ixx"
     "await_all_await_transform.ixx"
     "await_none_await_transform.ixx"
+    "awaitable_value.ixx"
     "awaiter_list.ixx"
     "awaiter_wrapper.ixx"
     "config_globals.ixx"
