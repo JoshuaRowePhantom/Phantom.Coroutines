@@ -54,6 +54,7 @@ set(
     "thread_pool_scheduler_test.cpp"
     "tracing_test.cpp"
     "type_traits_test.cpp"
+    "awaitable_value_test.cpp"
     "value_awaiter_test.cpp"
 )
 
@@ -93,12 +94,6 @@ else()
         ${PhantomCoroutinesTestSources}
     )
 endif()
-
-target_sources(
-    Phantom.Coroutines.Modules.Test
-    PRIVATE
-    "awaitable_value_test.cpp"
-)
 
 target_sources(
     Phantom.Coroutines.Modules.Test

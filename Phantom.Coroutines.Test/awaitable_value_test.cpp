@@ -1,6 +1,23 @@
 #include <gtest/gtest.h>
+#include "Phantom.Coroutines/detail/config_macros.h"
+#if defined(PHANTOM_COROUTINES_TESTING_SINGLE_MODULE)
 import std;
 import Phantom.Coroutines;
+#elif defined(PHANTOM_COROUTINES_TESTING_MODULES)
+import std;
+import Phantom.Coroutines.awaitable_value;
+import Phantom.Coroutines.sync_wait;
+import Phantom.Coroutines.task;
+#elif defined(PHANTOM_COROUTINES_TESTING_HEADERS)
+#include <concepts>
+#include <memory>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include "Phantom.Coroutines/awaitable_value.h"
+#include "Phantom.Coroutines/sync_wait.h"
+#include "Phantom.Coroutines/task.h"
+#endif
 
 namespace Phantom::Coroutines
 {
